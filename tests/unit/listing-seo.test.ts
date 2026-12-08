@@ -5,6 +5,7 @@ import { listingMetadata } from '@/lib/listing-seo';
 const { getPublicListings, isDbConfigured } = vi.hoisted(() => ({ getPublicListings: vi.fn(), isDbConfigured: vi.fn() }));
 vi.mock('@/lib/listings', () => ({ getPublicListings }));
 vi.mock('@/lib/supabase', () => ({ isDbConfigured }));
+vi.mock('@/lib/community-store', () => ({ publicPosts: async () => isDbConfigured() ? [{ id: 'public-question' }] : [] }));
 import sitemap from '@/app/sitemap';
 
 describe('공개 검색 대상 구분', () => {
@@ -21,6 +22,8 @@ describe('공개 검색 대상 구분', () => {
     getPublicListings.mockResolvedValue([...seedListings, real]);
     const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls).toContain('https://logiloop.co.kr/warehouses/zium-10001');
+    expect(urls).toContain('https://logiloop.co.kr/community');
+    expect(urls).toContain('https://logiloop.co.kr/community/public-question');
     for (const example of seedListings) expect(urls.some((url) => url.endsWith(`/${example.id}`))).toBe(false);
     expect(listingMetadata(real).alternates?.canonical).toBe('/warehouses/zium-10001');
     expect(listingMetadata(real).robots).toEqual({ index: true, follow: true });

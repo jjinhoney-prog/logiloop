@@ -1,3 +1,4 @@
+import { publicPosts } from '@/lib/community-store';
 import type { MetadataRoute } from 'next';
 import { articles, isExampleListing } from '@/lib/data';
 import { getPublicListings } from '@/lib/listings';
@@ -8,10 +9,11 @@ import { warehouseRegions, warehouseRegionHref } from '@/lib/warehouse-regions';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const paths = ['/', '/about', '/warehouses', '/partners', '/partnership', '/insights', '/contract-renewal', '/cost-compare'];
+  const paths = ['/community', '/', '/about', '/warehouses', '/partners', '/partnership', '/insights', '/contract-renewal', '/cost-compare'];
   const listings = isDbConfigured() ? await getPublicListings() : [];
   return [
     ...paths,
+    ...(await publicPosts()).map(p => `/community/${p.id}`),
     ...warehouseRegions.map((region) => warehouseRegionHref(region.slug)),
     ...articles.map((article) => `/insights/${article.id}`),
     ...listings.filter((listing) => !isExampleListing(listing)).map((listing) => `/${listing.type === 'warehouse' ? 'warehouses' : 'partners'}/${encodeURIComponent(listing.id)}`),
