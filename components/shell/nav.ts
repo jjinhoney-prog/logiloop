@@ -5,7 +5,7 @@ export const navigation: { href: Route; title: string; icon: LucideIcon }[] = [
   { href: '/', title: '홈', icon: LayoutDashboard },
   { href: '/warehouses', title: '창고·물류센터', icon: Warehouse },
   { href: '/partners', title: '물류사·3PL', icon: Truck },
-  { href: '/requests', title: '진행 중인 화주 요청', icon: Truck },
+  { href: '/community', title: '물류 문답', icon: Truck },
   { href: '/quote/request', title: '3PL 견적 요청', icon: Truck },
   { href: '/compare', title: '후보 비교함', icon: GitCompareArrows },
   { href: '/about', title: '서비스 안내', icon: Info },
@@ -13,11 +13,13 @@ export const navigation: { href: Route; title: string; icon: LucideIcon }[] = [
 ];
 
 const secondaryLabels: [prefix: string, label: string][] = [
+  ['/requests', '진행 중인 화주 요청'],
   ['/agreements/sign', '계약 확인·전자서명'],
   ['/consultation', '물류 요청'],
   ['/admin/agreements', '전자계약 관리'],
   ['/admin/requests', '화주 요청 공개 관리'],
   ['/admin/quotes', '3PL 견적 관리'],
+  ['/admin/community', '물류 문답 관리'],
   ['/admin', '운영 워크스페이스'],
   ['/partnership/manage', '업체 정보 보완'],
   ['/partnership/warehouse', '창고 임대 등록'],

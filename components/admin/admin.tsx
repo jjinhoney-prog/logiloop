@@ -41,6 +41,7 @@ export default function Admin({ dbReady, inquiries, listings, initialTab }: { db
     <div className="page admin-page">
       <PageHeading eyebrow="OPERATIONS WORKSPACE" title="운영 워크스페이스" description="상담 접수와 매물 노출을 관리합니다.">
         <div className="admin-actions">
+          <Link className="button button-outline" href="/admin/community">물류 문답 관리</Link>
           <Link className="button button-outline" href="/admin/quotes">3PL 견적 관리</Link>
           <Link className="button button-dark" href="/admin/listings/new">
             <Plus size={16} />

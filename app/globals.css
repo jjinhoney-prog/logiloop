@@ -1593,3 +1593,11 @@ body:has(.partner-catalog),body:has(.partner-detail){background:#fff;}
 /* 창고 임대 등록 */
 .warehouse-area-field{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:start}
 .warehouse-area-field .form-field{margin-bottom:0}
+
+/* Community: shared surface and text tokens, no yellow text. */
+.community-tabs, .community-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 24px 0; }
+.community-form { display: grid; gap: 16px; max-width: 760px; margin: 24px 0; }
+.community-form label, .community-field, .community-filters label { display: grid; gap: 8px; }
+.community-form input, .community-form textarea, .community-form select, .community-filters select { font: inherit; color: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 0; width: 100%; }
+.community-card { border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin: 20px 0; }
+.community-content { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; margin: 24px 0; }

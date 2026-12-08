@@ -74,13 +74,13 @@ export function WarehouseFields({ profile, onChange, errors, detailed = false }:
     </section>
     <section className="partner-form-section" aria-labelledby="warehouse-intro-title">
       <h2 id="warehouse-intro-title">소개와 공개 범위</h2>
-      <label className="form-field"><span>공간 소개 · 선택</span><textarea {...attrs('introduction')} value={profile.introduction} maxLength={300} rows={3} onChange={e => set('introduction', e.target.value)} placeholder="예: 신항 15분, 대형 차량 회차 가능. 식품·생활용품 보관에 적합합니다." /><small className="muted">승인되면 목록에 그대로 공개됩니다. 주소·연락처는 넣지 마세요.</small>{error('introduction')}</label>
+      <div className="form-field"><label htmlFor="warehouse-introduction">공간 소개 · 선택</label><textarea {...attrs('introduction')} aria-describedby={errors.introduction ? 'warehouse-introduction-help warehouse-introduction-error' : 'warehouse-introduction-help'} value={profile.introduction} maxLength={300} rows={3} onChange={e => set('introduction', e.target.value)} placeholder="예: 신항 15분, 대형 차량 회차 가능. 식품·생활용품 보관에 적합합니다." />{error('introduction')}<small id="warehouse-introduction-help" className="muted">승인되면 목록에 그대로 공개됩니다. 주소·연락처는 넣지 마세요.</small></div>
       {input('photoUrl', '시설 사진 링크', 'https:// · 공유 앨범 주소', { type: 'url' })}
       {detailed && <>
         {input('documentUrl', '도면·건축물대장 등 자료 링크', 'https:// · 공유 문서 주소', { type: 'url' })}
         <details><summary>화주 소개 전 보완 체크리스트</summary>{readiness.length ? <ul>{readiness.map(v => <li key={v}>{v}</li>)}</ul> : <p>기본 항목이 입력되었습니다. 실제 조건은 담당자가 확인합니다.</p>}</details>
       </>}
-      <label className="form-field"><span>공개 희망 범위</span><select value={profile.disclosure} onChange={e => set('disclosure', e.target.value)}>{warehouseDisclosures.map(d => <option key={d}>{d}</option>)}</select><small className="muted">선택만으로 공개되지 않습니다. 담당자 확인 후 공개합니다.</small></label>
+      <div className="form-field"><label htmlFor="warehouse-disclosure">공개 희망 범위</label><select id="warehouse-disclosure" aria-describedby="warehouse-disclosure-help" value={profile.disclosure} onChange={e => set('disclosure', e.target.value)}>{warehouseDisclosures.map(d => <option key={d}>{d}</option>)}</select><small id="warehouse-disclosure-help" className="muted">선택만으로 공개되지 않습니다. 담당자 확인 후 공개합니다.</small></div>
       {detailed && <label className="form-field"><span>추가 안내 · 선택</span><textarea {...attrs('note')} value={profile.note} maxLength={2000} rows={4} onChange={e => set('note', e.target.value)} placeholder="임차 제한 업종, 현재 사용 현황, 확인이 필요한 조건을 알려주세요." />{error('note')}</label>}
     </section>
   </>;
