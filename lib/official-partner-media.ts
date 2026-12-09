@@ -4,6 +4,14 @@ export interface OfficialPartnerMedia {
 }
 /** Reviewed official public sources. This does not assert a separate supplier permission. */
 export const officialPartnerMedia: Record<string,OfficialPartnerMedia> = {
+  "registered-partner-8": {
+    "logo": { "url": "/partners/fooden/logo.png", "sourceUrl": "https://www.fooden.com" },
+    "photos": []
+  },
+  "registered-partner-11": {
+    "logo": { "url": "/partners/dongwon/logo.png", "sourceUrl": "https://www.dongwonloexcs2.com/" },
+    "photos": []
+  },
   "registered-partner-6": {
     "logo": {
       "url": "/partners/hslnc/logo.png",
