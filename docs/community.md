@@ -381,3 +381,51 @@ RESULT: 부분성공 — 공개 스위치·기존 18건 수정 및 check는 완�
 Obsidian: 시작 시 홈·분류 기준·기존 logiloop 수동 기록을 읽었습니다. 결과를 기존 노트에 추가하는 작업 폴더 밖 쓰기 요청은 자동 승인 검토가 `Rejected("approval request failed")`로 거절하여 저장하지 못했습니다. 기록은 이 문서에 보존했습니다.
 
 RESULT: 부분성공 — 2차 기능 구현과 check(261개 테스트)는 완료했으나 샌드박스 포트·승인 제한으로 브라우저 E2E 및 Obsidian 저장은 미완료입니다.
+
+## 3차 — 운영팀 답변 + UI/UX 개선 + 즉시 반응 (2026-12-09)
+
+요청: TK-20261209-900dddaa52274373a5820f2fd664f94f. 이번 실행에서는 git 명령·orca 명령·외부 발송·운영 DB 적용·배포를 하지 않았습니다. 아래 완료는 코드 구현과 명시된 자동 검사 기준이며, 브라우저 검수는 차단되어 미확인입니다.
+
+### 운영팀 답변
+
+- `supabase/013_operator_answers.sql`: 기존 답변의 author 기본값 partner, NOT NULL·허용 값 제약, inquiry_id/listing_id의 NOT NULL 해제, partner의 두 연결 필수 및 operator의 listing_id NULL 제약. 트랜잭션 안에서 명명된 제약을 재생성하여 재실행 가능. **SQL 파일만 작성했으며 DB에서 실행·재실행 검증하지 않았습니다.** 기존 011/012 이후 적용해야 새 author 조회가 가능합니다.
+- `createOperatorAnswer(post_id, content)`는 저장 함수 내부와 server action에서 `assertAdmin`을 확인합니다. 공개 질문만 선택할 수 있고 내용 길이를 검증한 뒤 published로 저장합니다. 공개 조회는 operator일 때 업체 조회를 생략하고 허용 필드만 반환합니다. 관리자 재승인도 업체 연결을 요구하지 않습니다.
+- 공개 질문마다 운영팀 답변 textarea·게시 버튼을 추가했습니다. 공개 상세에서 ‘로지루프 운영팀’·‘운영팀 답변’ 배지·로고 자리의 로지루프 문자로 구분합니다. 내 질문 화면도 운영팀 배지를 표시합니다.
+- 목록·상세 전체 답변 수에는 운영팀을 포함합니다. 업체 상세 답변 목록·건수와 평균 첫 답변 시간에서는 제외합니다. 견적 출처 검증도 업체 연결이 있는 답변만 허용하며 `/partners/null` 같은 구조화 데이터 링크를 생성하지 않습니다.
+- mock DB에 author 기본값과 작성자별 연결 제약을 반영했습니다.
+
+### UI/UX
+
+| 우선순위 | 구현 |
+| --- | --- |
+| P0 상세 연결 | 상단 ‘← 문답 목록’, 등록 업체 답변이 없을 때 빈 상태 문구, 답변 유무와 무관한 ‘조건 맞는 업체’ 영역. networkPartners의 공개·비예시 업체에서 질문 지역·온도 조건이 맞는 최대 3곳과 개별 견적 링크. 일치 업체가 없으면 부재 안내와 조건을 채운 ‘비슷한 조건으로 견적 요청’ 유지. 업체 답변 안내는 작은 details로 이동 |
+| P1 모바일 | 640px 이하 필터를 ‘필터 (적용 n)’ details로 접음. 탭은 한 줄 가로 스크롤. community 하위 경로는 비교 도크를 숨기고 하단 CTA를 ‘질문하기’ 하나로 구성 |
+| P1 질문 카드 | 제목 stretched link로 전체 클릭, 보조 태그·저장·공유는 독립 클릭 유지. 운영팀 질문 안내는 목록 위 한 줄. 답변 대기/답변 n 칩, 기존 온도 temp-chip 토큰, 작성 날짜, compact 공유·저장, 카드 여백 축소 |
+| P2 필터 | 식품·수산·자동차/기계부품·전자부품·유통/이커머스·기타 고정 분류와 포함 단어 매칭. 검색어는 제목·본문, 정렬은 최신/답변 대기 먼저. router.replace + useTransition으로 변경 즉시 반영, 결과 n건·초기화, noscript 제출 버튼 유지 |
+| P2 일관성 | community/network가 CommunityNav 공유. 공개 스위치를 유지하며 3개 주 탭과 별도 저장·화주 요청 보조 링크. network도 PageHeading 사용, grid 카드 margin 0, 태그 터치 높이 32px 이상 |
+
+추천은 `partnerRegions`의 기존 권역 분류와 온도 포함 여부로 판단합니다. 질문 온도가 미정이면 온도를 제한하지 않고, 복합이면 업체가 복합으로 표시되거나 두 개 이상 온도대를 명시한 경우만 매칭합니다. 미공개·예시 업체를 추천하지 않고, 응답 시간 약속은 추가하지 않았습니다. 새 색은 추가하지 않았습니다.
+
+### React·성능·입력 보존
+
+- 질문 및 운영팀 답변 폼은 React form action과 자식 `useFormStatus` 버튼을 사용하여 ‘보내는 중’과 disabled를 표시합니다. 실패한 제출에서 native reset을 막아 입력을 보존하고 성공 시 초기화합니다. 기존 관리자 승인 버튼도 ‘저장 중’ 표시와 disabled, 오류 안내를 적용했습니다.
+- 저장 토글은 화면 상태를 먼저 변경하고 localStorage 실패 시 실제 저장 상태로 되돌립니다. 공유·저장은 기존 클라이언트 기능을 유지합니다.
+- 독립 조회는 publicAnswers 내부, 목록·상세·네트워크·관리자·업체 상세에서 Promise.all로 병렬 처리했습니다. 필터 클라이언트에는 6개 문자열만 전달하고 공개/관리자 데이터는 기존 허용 필드 투영을 유지했습니다.
+- 관리자 운영팀 질문 작성 폼은 details를 열 때 dynamic import로 로드합니다. 입력 변경은 즉시 반영하고 목록 전환만 transition으로 처리합니다. 필터 적용 개수는 별도 상태 없이 계산합니다.
+- 적용 규칙: vercel-react-best-practices의 async-parallel, server-serialization, rerender-transitions/functional-setstate/derived-state-no-effect, bundle-dynamic-imports. 설치된 Next.js forms 가이드를 확인했습니다.
+- impeccable context 및 기존 CSS/컴포넌트를 기준으로 좁은 개선 범위를 유지했습니다. 기계 검출 결과 6건은 기존 globals.css의 범위 밖 장식 경고였으며 신규 영역 경고는 없었습니다. 로그 `/private/tmp/community-phase3-design.json`. 검출 결과는 실제 화면 품질 검증을 대체하지 않습니다.
+
+### 검증·미완료
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| 최종 `npm run check` | 종료 **0**. lint·typecheck·단위 테스트 **40파일 / 271개**·production build 통과. 로그 `/private/tmp/community-phase3-check.log` |
+| 신규 단위 검증 | 관리자 거부·미공개 질문 거부·빈 내용 거부·운영팀 생성 즉시 공개·업체 조회 생략·재승인·질문 내리기 후 숨김, 업종 포함 단어 분류, 제목/본문 검색·결합 필터·최신/대기 정렬, 전체 답변 수와 업체 통계 분리·구조화 데이터 링크 |
+| 신규 E2E | `tests/admin-e2e/community-phase3.spec.ts`: 0건 상세 추천/견적 링크 → 관리자 운영팀 답변 → 공개 표시/전체 건수 → 업체 통계 제외 → 필터 즉시 결과/검색/초기화/저장. 데스크톱·모바일 스크린샷과 가로 넘침 검사 포함 |
+| E2E 실행 | `PLAYWRIGHT_BROWSERS_PATH="$PWD/node_modules/.cache/ms-playwright" npm run e2e:admin -- community-phase3.spec.ts community.spec.ts` 종료 **1**. mock 서버 `listen EPERM 127.0.0.1:3303`, 테스트 본문 미실행. 로그 `/private/tmp/community-phase3-e2e.log` |
+| 샌드박스 밖 E2E | 자동 승인 시스템이 `Rejected("approval request failed")`로 거절하여 실행되지 않음. 브라우저 화면 검수·스크린샷도 미완료 |
+| Obsidian 기록 | 홈·분류 기준·기존 logiloop 수동 노트를 읽고 추가 기록을 준비했으나, 작업 폴더 밖 쓰기 승인 요청이 같은 `approval request failed`로 거절됨. 저장하지 못했으며 본 문서에 결과 보존 |
+
+다음 할 일: 포트·Chromium 실행 가능한 환경에서 위 기존/신규 문답 E2E를 데스크톱·모바일로 실행하고, 접힌 필터·카드 클릭/보조 버튼·0건 상세·운영팀 답변 화면을 검수합니다. SQL 운영 반영·커밋·배포는 이번 실행에 포함하지 않았습니다.
+
+RESULT: 부분성공 — 3차 구현과 check(40파일·271개 테스트)는 통과했으나 샌드박스 포트 차단 및 승인 실패로 브라우저 E2E·화면 검수·Obsidian 저장은 미완료입니다.

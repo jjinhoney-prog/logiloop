@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-const memory = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, partner: vi.fn(), listing: vi.fn(), listings: vi.fn() }));
+const memory = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, partner: vi.fn(), listing: vi.fn(), listings: vi.fn(), admin: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({
  isDbConfigured: () => true,
  db: () => ({ from: (table: string) => {
@@ -20,9 +20,9 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/lib/partner-store', () => ({ readPartner: memory.partner }));
 vi.mock('@/lib/listings', () => ({ getPublicListing: memory.listing, getPublicListings: memory.listings }));
-vi.mock('@/lib/auth', () => ({ assertAdmin: async () => {} }));
+vi.mock('@/lib/auth', () => ({ assertAdmin: memory.admin }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-import { createPost, createAnswer, publicPosts, publicAnswers, myQuestion } from '@/lib/community-store';
+import { createPost, createOperatorAnswer, createAnswer, publicPosts, publicAnswers, myQuestion } from '@/lib/community-store';
 import { communityAction } from '@/app/admin/community/actions';
 import { hashPartnerToken } from '@/lib/partner-document';
 beforeEach(() => { memory.tables = {}; vi.resetAllMocks(); });
@@ -83,4 +83,23 @@ test('partner news capability → moderation → public expiry, revision safety 
  expect(await communityAction({action:'room',region:'김해',url:'https://open.kakao.com/o/two'})).toEqual({});
  expect(await communityRooms()).toEqual([{region:'김해',url:'https://open.kakao.com/o/two',updated_at:expect.any(String)}]);
  expect(await communityAction({action:'room',region:'김해',url:''})).toEqual({});expect(await communityRooms()).toEqual([]);
+});
+
+
+test('operator answers require admin, publish without a listing, moderate and hide with their question', async () => {
+ memory.admin.mockRejectedValueOnce(new Error('Unauthorized'));
+ await expect(createOperatorAnswer('missing', '답변')).rejects.toThrow('Unauthorized');
+ expect(memory.tables.community_answers).toBeUndefined();
+ await expect(createOperatorAnswer('missing','답변')).rejects.toThrow('공개된 질문');
+ const {id} = await createPost({title:'공개 질문',content:'보관 조건',industry:'식품',volume:'미정',region:'김해',temperature:'냉장'});
+ const post = memory.tables.community_posts[0]; post.state = 'published';
+ await expect(createOperatorAnswer(id,' ')).rejects.toThrow();
+ await createOperatorAnswer(id,'운영팀 안내입니다.');
+ const answer = memory.tables.community_answers[0];
+ expect(answer).toMatchObject({author:'operator',state:'published',inquiry_id:null,listing_id:null});
+ expect(await publicAnswers()).toEqual([expect.objectContaining({company:'로지루프 운영팀',author:'operator',listing_id:null,content:'운영팀 안내입니다.'})]);
+ expect(memory.listing).not.toHaveBeenCalled();
+ expect(await communityAction({type:'answer',id:answer.id,revision:answer.revision,content:'수정한 안내',state:'published'})).toEqual({});
+ expect((await publicAnswers())[0].content).toBe('수정한 안내');
+ post.state = 'archived'; expect(await publicAnswers()).toEqual([]);
 });

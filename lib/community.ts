@@ -20,7 +20,7 @@ export function containsContact(value: string) {
 
 export const communityTemperatures = ['상온', '냉장', '냉동', '복합', '미정'];
 export interface PublicPost { tags?: string[]; wanted_responder?: string; id: string; title: string; content: string; industry: string; region: string; volume: string; temperature: string; author: 'shipper' | 'operator'; created_at: string; published_at: string | null }
-export interface PublicAnswer { id: string; post_id: string; listing_id: string; content: string; company: string; published_at: string | null }
+export interface PublicAnswer { id: string; post_id: string; listing_id: string | null; author?: 'partner' | 'operator'; content: string; company: string; published_at: string | null }
 export function textField(value: unknown, max: number) {
  if (typeof value !== 'string' || !value.trim() || value.trim().length > max) throw new Error('필수 항목과 입력 길이를 확인해 주세요.');
  return value.trim();
@@ -40,5 +40,24 @@ export function publicPost(row: PublicPost): PublicPost {
  return { id, title, content, industry, region, volume, temperature, author, created_at, published_at, tags: row.tags ?? [], wanted_responder: row.wanted_responder ?? '' };
 }
 export function questionSchema(post: PublicPost, answers: PublicAnswer[]) {
- return { '@context': 'https://schema.org', '@type': 'QAPage', mainEntity: { '@type': 'Question', name: post.title, text: post.content, answerCount: answers.length, suggestedAnswer: answers.map(a => ({ '@type': 'Answer', text: a.content, url: `https://logiloop.co.kr/community/${post.id}#answer-${a.id}`, author: { '@type': 'Organization', name: a.company, url: `https://logiloop.co.kr/partners/${a.listing_id}` } })) } };
+ return { '@context': 'https://schema.org', '@type': 'QAPage', mainEntity: { '@type': 'Question', name: post.title, text: post.content, answerCount: answers.length, suggestedAnswer: answers.map(a => ({ '@type': 'Answer', text: a.content, url: `https://logiloop.co.kr/community/${post.id}#answer-${a.id}`, author: { '@type': 'Organization', name: a.company, url: a.author === 'operator' ? 'https://logiloop.co.kr' : `https://logiloop.co.kr/partners/${a.listing_id}` } })) } };
+}
+
+export const communityIndustries = ['식품', '수산', '자동차·기계부품', '전자부품', '유통·이커머스', '기타'];
+export function communityIndustryGroup(value: string) {
+ if (/수산|해산|생선|어패|수출입수산/.test(value)) return '수산';
+ if (/자동차|기계|금속/.test(value)) return '자동차·기계부품';
+ if (/전자|전기|반도체/.test(value)) return '전자부품';
+ if (/식품|식자재|음료|농산|축산|육류/.test(value)) return '식품';
+ if (/유통|이커머스|커머스|온라인|쇼핑|소매|도매/.test(value)) return '유통·이커머스';
+ return '기타';
+}
+export function filterCommunityPosts(posts: PublicPost[], answers: PublicAnswer[], params: Record<string, string | string[] | undefined>) {
+ const q = String(params.q ?? '').trim().toLocaleLowerCase();
+ const counts = new Map<string, number>();
+ for (const a of answers) counts.set(a.post_id, (counts.get(a.post_id) ?? 0) + 1);
+ return posts.filter(p => (!params.industry || communityIndustryGroup(p.industry) === communityIndustryGroup(String(params.industry))) && (!params.region || communityRegionGroup(p.region) === communityRegionGroup(String(params.region))) && (!params.temperature || p.temperature === params.temperature) && (!q || `${p.title} ${p.content}`.toLocaleLowerCase().includes(q))).sort((a,b) => {
+  if (params.sort === 'unanswered') { const waiting = Number(!!counts.get(a.id)) - Number(!!counts.get(b.id)); if (waiting) return waiting; }
+  return Date.parse(b.created_at) - Date.parse(a.created_at);
+ });
 }
