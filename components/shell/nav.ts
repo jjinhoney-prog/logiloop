@@ -5,6 +5,7 @@ export const navigation: { href: Route; title: string; icon: LucideIcon }[] = [
   { href: '/', title: '홈', icon: LayoutDashboard },
   { href: '/warehouses', title: '창고·물류센터', icon: Warehouse },
   { href: '/partners', title: '물류사·3PL', icon: Truck },
+  { href: '/network', title: '물류 네트워크', icon: Truck },
   { href: '/community', title: '물류 문답', icon: Truck },
   { href: '/quote/request', title: '3PL 견적 요청', icon: Truck },
   { href: '/compare', title: '후보 비교함', icon: GitCompareArrows },
@@ -13,7 +14,7 @@ export const navigation: { href: Route; title: string; icon: LucideIcon }[] = [
 ];
 
 export function publicNavigation(communityPublic: boolean) {
-  return navigation.filter(item => item.href !== '/community' || communityPublic);
+  return navigation.filter(item => !['/community', '/network'].includes(item.href) || communityPublic);
 }
 
 const secondaryLabels: [prefix: string, label: string][] = [

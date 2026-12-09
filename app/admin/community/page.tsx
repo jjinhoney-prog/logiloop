@@ -1,3 +1,5 @@
+import Phase2Admin from '@/components/community/phase2-admin';
+import { partnerPostRows, communityRooms } from '@/lib/partner-post-store';
 import { requireAdmin } from '@/lib/auth';
 import { communityAdminRows } from '@/lib/community-store';
 import CommunityAdmin from '@/components/community/admin';
@@ -8,5 +10,6 @@ export default async function Page() {
  const result = await communityAdminRows().catch(() => null);
  if (!result) return <div className="page"><h1>물류 문답 관리</h1><p role="alert">저장소를 연결하지 못했습니다. 011_community.sql 적용 상태를 확인하세요.</p></div>;
  const { posts, answers } = result;
- return <CommunityAdmin posts={posts.map(({ id, revision, state, title, content }) => ({ id, revision, state, title, content }))} answers={answers.map(({ id, revision, state, content, post_id, listing_id }) => ({ id, revision, state, content, post_id, listing_id }))} />;
+ const [news,rooms] = await Promise.all([partnerPostRows(),communityRooms()]);
+ return <><Phase2Admin news={news} rooms={rooms}/><CommunityAdmin posts={posts.map(({ id, revision, state, title, content, tags, wanted_responder }) => ({ id, revision, state, title, content, tags, wanted_responder }))} answers={answers.map(({ id, revision, state, content, post_id, listing_id }) => ({ id, revision, state, content, post_id, listing_id }))} /></>;
 }

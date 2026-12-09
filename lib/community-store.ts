@@ -1,11 +1,12 @@
 import 'server-only';
+import { normalizeTags, normalizeWanted } from './community-phase2';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { db, isDbConfigured } from './supabase';
 import { publicPost, normalizePost, textField, type PublicPost, type PublicAnswer } from './community';
 import { readPartner } from './partner-store';
 import { validPartnerAccess } from './partner-document';
 import { getPublicListing } from './listings';
-const postFields = 'id,title,content,industry,region,volume,temperature,author,created_at,published_at';
+const postFields = 'tags,wanted_responder,id,title,content,industry,region,volume,temperature,author,created_at,published_at';
 export async function publicPosts(): Promise<PublicPost[]> {
  if (!isDbConfigured()) return [];
  const { data, error } = await db().from('community_posts').select(postFields).eq('kind', 'question').eq('state', 'published').order('created_at', { ascending: false });
@@ -56,7 +57,7 @@ export async function moderateCommunity(input: Record<string, unknown>) {
  if (input.type === 'answer' && input.state === 'published') {
   if (!(await publicPosts()).some(p => p.id === row.post_id) || !await getPublicListing(row.listing_id, 'partner')) throw new Error('공개된 질문과 업체의 답변만 승인할 수 있습니다.');
  }
- const patch = { content: textField(input.content, 5000), ...(input.type === 'post' ? { title: textField(input.title, 120) } : {}), state: input.state, revision: randomUUID(), published_at: input.state === 'published' ? new Date().toISOString() : null };
+ const patch = { content: textField(input.content, 5000), ...(input.type === 'post' ? { title: textField(input.title, 120), tags: normalizeTags(input.tags), wanted_responder: normalizeWanted(input.wanted_responder) } : {}), state: input.state, revision: randomUUID(), published_at: input.state === 'published' ? (row.published_at ?? new Date().toISOString()) : row.published_at };
  const { data, error } = await db().from(table).update(patch).eq('id', input.id).eq('revision', input.revision).select('id');
  if (error || !data?.length) throw new Error('정보가 변경되었습니다. 새로고침 후 다시 확인해 주세요.');
 }

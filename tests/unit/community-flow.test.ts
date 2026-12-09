@@ -1,22 +1,25 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-const memory = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, partner: vi.fn(), listing: vi.fn() }));
+const memory = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, partner: vi.fn(), listing: vi.fn(), listings: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({
  isDbConfigured: () => true,
  db: () => ({ from: (table: string) => {
   const filters: [string, unknown][] = [];
   let patch: Record<string, unknown> | undefined;
-  const resolve = () => { const rows = (memory.tables[table] ?? []).filter(row => filters.every(([key, value]) => row[key] === value)); if (patch) rows.forEach(row => Object.assign(row, patch)); return { data: rows, error: null }; };
+  let deleting = false;
+  const resolve = () => { const rows = (memory.tables[table] ?? []).filter(row => filters.every(([key, value]) => row[key] === value)); if (patch) rows.forEach(row => Object.assign(row, patch)); if(deleting) memory.tables[table] = (memory.tables[table] ?? []).filter(r=>!rows.includes(r)); return { data: rows, error: null }; };
   const query = {
    select: () => query, eq: (key: string, value: unknown) => { filters.push([key, value]); return query; }, order: () => query,
    maybeSingle: async () => ({ ...resolve(), data: resolve().data[0] ?? null }),
    update: (value: Record<string, unknown>) => { patch = value; return query; },
+   delete: () => {deleting=true;return query;},
+   upsert: async (value:Record<string,unknown>) => { const rows=memory.tables[table]??=[];const row=rows.find(r=>r.region===value.region);if(row)Object.assign(row,value);else rows.push(value);return {error:null}; },
    insert: async (value: Record<string, unknown>) => { (memory.tables[table] ??= []).push({ created_at: new Date().toISOString(), published_at: null, ...value }); return { error: null }; },
    then: (done: (result: ReturnType<typeof resolve>) => unknown) => Promise.resolve(resolve()).then(done),
   }; return query;
  } }),
 }));
 vi.mock('@/lib/partner-store', () => ({ readPartner: memory.partner }));
-vi.mock('@/lib/listings', () => ({ getPublicListing: memory.listing }));
+vi.mock('@/lib/listings', () => ({ getPublicListing: memory.listing, getPublicListings: memory.listings }));
 vi.mock('@/lib/auth', () => ({ assertAdmin: async () => {} }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 import { createPost, createAnswer, publicPosts, publicAnswers, myQuestion } from '@/lib/community-store';
@@ -56,4 +59,28 @@ test('private question capability stores only a hash and exposes no other questi
  row.state = 'published'; expect((await myQuestion(token))?.state).toBe('게시됨');
  row.state = 'rejected'; expect((await myQuestion(token))?.state).toBe('반려됨');
  expect(JSON.stringify(await myQuestion(token))).not.toContain('access_hash');
+});
+
+
+test('partner news capability → moderation → public expiry, revision safety and rooms', async () => {
+ const {createPartnerPost,publicPartnerPosts,normalizePartnerPost,communityRooms} = await import('@/lib/partner-post-store');
+ const token='c'.repeat(64), listingId='registered-partner-1';
+ const doc={accessHash:hashPartnerToken(token),expiresAt:Date.now()+60000,approval:{listingId}};
+ memory.partner.mockResolvedValue({doc});memory.listing.mockResolvedValue({id:listingId});memory.listings.mockResolvedValue([{id:listingId,isExample:false}]);
+ const input={id:1,token,kind:'여유 캐파',region:'김해',temperature:'냉장',available_from:'1월',content:'200PLT 가능 · 051-123-4567'};
+ await expect(createPartnerPost({...input,token:'x'})).rejects.toThrow();
+ for(const content of ['010-1234-5678','x'.repeat(301),'']) expect(()=>normalizePartnerPost({...input,content})).toThrow();
+ await createPartnerPost(input);expect(await publicPartnerPosts()).toEqual([]);
+ const row=memory.tables.partner_posts[0];const pendingRevision=row.revision;
+ expect(await communityAction({...input,id:row.id,revision:pendingRevision,action:'news',state:'published'})).toEqual({});
+ expect(Date.parse(String(row.expires_at))-Date.parse(String(row.published_at))).toBe(30*86400000);
+ const publicRows=await publicPartnerPosts();expect(publicRows).toHaveLength(1);expect(JSON.stringify(publicRows)).not.toContain('revision');expect(JSON.stringify(publicRows)).not.toContain('inquiry_id');
+ expect(await communityAction({...input,id:row.id,revision:pendingRevision,action:'news',state:'rejected'})).toHaveProperty('error');
+ memory.listings.mockResolvedValue([]);expect(await publicPartnerPosts()).toEqual([]);memory.listings.mockResolvedValue([{id:listingId,isExample:false}]);
+ row.expires_at=new Date(Date.now()-1).toISOString();expect(await publicPartnerPosts()).toEqual([]);
+ expect(await communityAction({action:'room',region:'김해',url:'https://evil.test'})).toHaveProperty('error');
+ expect(await communityAction({action:'room',region:'김해',url:'https://open.kakao.com/o/one'})).toEqual({});
+ expect(await communityAction({action:'room',region:'김해',url:'https://open.kakao.com/o/two'})).toEqual({});
+ expect(await communityRooms()).toEqual([{region:'김해',url:'https://open.kakao.com/o/two',updated_at:expect.any(String)}]);
+ expect(await communityAction({action:'room',region:'김해',url:''})).toEqual({});expect(await communityRooms()).toEqual([]);
 });

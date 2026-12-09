@@ -11,6 +11,7 @@ test('question approval → private partner answer → moderation, privacy and w
  await page.goto('/community'); await expect(page.getByText('아직 등록된 질문이 없습니다')).toBeVisible();
  await page.goto('/community/ask');
  for (const [label, value] of [['제목', '냉장 보관 전환 질문'], ['내용', '계약 종료 전 보관 전환을 준비합니다.'], ['업종', '식품'], ['물량 구간', '월 100건'], ['답변 알림 이메일 (선택)', email]]) await page.getByLabel(label, { exact: true }).fill(value);
+ await page.getByLabel('#냉동냉장', { exact: true }).check(); await page.getByLabel('원하는 답변자 (선택)').selectOption('냉동냉장 창고');
  await page.getByLabel('지역', { exact: true }).selectOption('김해'); await page.getByLabel('온도대', { exact: true }).selectOption('냉장');
  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
  await page.getByLabel('내용', { exact: true }).fill(`연락 주세요 ${phone}`);
@@ -38,6 +39,8 @@ test('question approval → private partner answer → moderation, privacy and w
  await page.goto('/admin/community');
  await page.getByTestId(`post-${id}`).getByLabel('본문').fill('계약 종료 전 냉장 보관 전환을 준비합니다.');
  await page.getByTestId(`post-${id}`).getByRole('button', { name: '수정 후 승인' }).click(); await expect(page.getByTestId(`post-${id}`)).toContainText('published');
+ await page.goto('/community/tag/'+encodeURIComponent('냉동냉장')); await expect(page.getByRole('link',{name:'냉장 보관 전환 질문'})).toBeVisible(); await expect(page.getByText('냉동냉장 창고 답변 원함')).toBeVisible();
+ await page.getByRole('button',{name:'저장',exact:true}).click(); await page.goto('/community/saved'); await expect(page.getByRole('link',{name:'냉장 보관 전환 질문'})).toBeVisible(); await page.getByRole('button',{name:'저장 해제'}).click(); await expect(page.getByText('저장한 공개 질문·업체가 없습니다.')).toBeVisible();
  await page.goto('/community?region=부산'); await expect(page.getByText('냉장 보관 전환 질문')).toHaveCount(0);
  await page.goto('/community?region=김해&industry=식품&temperature=냉장'); await expect(page.getByRole('link', { name: '냉장 보관 전환 질문' })).toBeVisible();
  await page.goto(`/community/${id}`); await expect(page.getByRole('heading', { name: '답변 0건' })).toBeVisible();
@@ -56,6 +59,16 @@ test('question approval → private partner answer → moderation, privacy and w
  await page.getByLabel('답변', { exact: true }).fill(answer.content); await page.getByRole('button', { name: '답변 접수', exact: true }).click();
  await expect(page.getByRole('status').filter({ hasText: '답변이 접수되었습니다' })).toBeVisible();
  expect(leaked).toEqual([]);
+ await page.getByLabel('가능 시점',{exact:true}).fill('2027년 1월');
+ await page.getByLabel('업체 소식 내용',{exact:true}).fill('냉장 200PLT 입고 가능합니다. 대표번호 051-123-4567');
+ await page.getByRole('button',{name:'업체 소식 접수',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'업체 소식이 접수되었습니다'})).toBeVisible();
+ await page.goto('/network');await expect(page.getByText(/최근 소식: 냉장 200PLT/)).toHaveCount(0);
+ await page.goto('/admin/community');const newsRow=page.locator('[data-testid^="news-"]');await newsRow.getByRole('button',{name:'수정 후 승인'}).click();await expect(newsRow).toContainText('published');
+ const roomInput=page.getByLabel('강서/신항 오픈채팅 URL');await roomInput.fill('https://open.kakao.com/o/test-room');await roomInput.locator('..').getByRole('button',{name:'카톡방 저장'}).click();await expect(page.getByRole('status').filter({hasText:'저장되었습니다.'})).toBeVisible();
+ for(const path of ['/community?tab=news','/network',`/partners/${listingId}`]){await page.goto(path);await expect(page.getByText(/냉장 200PLT 입고 가능합니다/)).toBeVisible();}
+ for(const path of ['/community','/network']){await page.goto(path);await expect(page.getByRole('link',{name:'강서/신항 물류 카톡방 참여'})).toHaveAttribute('href','https://open.kakao.com/o/test-room');}
+ await page.getByRole('button',{name:'저장',exact:true}).click();await page.goto('/community/saved');await expect(page.getByRole('link',{name:profile.company,exact:true})).toBeVisible();
+
  await page.goto(`/community/${id}`); await expect(page.getByText(answer.content)).toHaveCount(0);
  await page.goto('/admin/community'); const answerRow = page.locator('[data-testid^="answer-"]'); await answerRow.getByRole('button', { name: '수정 후 승인' }).click(); await expect(answerRow).toContainText('published');
  await page.goto(`/community/${id}`); await expect(page.getByRole('heading', { name: '답변 1건' })).toBeVisible(); await expect(page.getByText(answer.content)).toBeVisible();

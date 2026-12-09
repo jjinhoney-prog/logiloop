@@ -1607,3 +1607,21 @@ body:has(.partner-catalog),body:has(.partner-detail){background:#fff;}
 .community-card h2 { font-size: 18px; margin: 0 0 8px; }
 .community-card > p { color: var(--muted, #666); margin: 4px 0; font-size: 14px; }
 .community-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fff6d6; color: var(--ink) !important; font-size: 12px !important; font-weight: 700; }
+
+/* Community phase 2 */
+.community-network {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.community-tags {display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.community-tags label {display:flex;align-items:center;gap:5px}
+.community-tags input[type=checkbox] {width:auto}
+.community-identity {display:flex;align-items:center;gap:16px;min-width:0}
+.community-identity > div {min-width:0;overflow-wrap:anywhere}
+.community-logo {width:72px;min-width:72px;height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.community-logo img {width:100%;height:100%;object-fit:contain}
+.community-news-line {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.community-card {min-width:0;overflow-wrap:anywhere}
+.community-form fieldset {min-width:0}
+.community-tabs {flex-wrap:wrap}
+
+.community-form .community-tags label {display:flex}
+.community-filters > .community-field {max-width:100%}
+.community-filters select {max-width:100%}

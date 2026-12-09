@@ -21,7 +21,7 @@ test('public DTO and structured data omit private fields even if DB returns them
  }
 });
 test('validates lengths, email and filter choices', () => {
- expect(normalizePost(input)).toEqual(input);
+ expect(normalizePost(input)).toEqual({...input,tags:[],wanted_responder:''});
  for (const patch of [{ title: '' }, { content: 'a'.repeat(5001) }, { notification_email: 'invalid' }, { region: 'invalid' }, { temperature: 'invalid' }]) expect(() => normalizePost({ ...input, ...patch })).toThrow();
 });
 test('moderation rejects stale revision and concurrent update without overwriting', async () => {
