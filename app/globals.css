@@ -1655,3 +1655,35 @@ body:has(.partner-catalog),body:has(.partner-detail){background:#fff;}
  .community-filters{align-items:stretch;gap:12px}
  .community-filters>.community-field{flex:1 1 140px;min-width:0}
 }
+
+/* Community mobile: content first (2026-12-10) */
+@media (max-width:640px){
+ .mobile-consultation:has(>.button:only-child){grid-template-columns:1fr}
+ .community-page .page-heading{margin-bottom:10px;gap:6px}
+ .community-page .page-heading h1{font-size:24px;line-height:1.3}
+ .community-page .page-heading .button{display:none}
+ .community-page .community-tabs{gap:6px;margin:4px 0 6px}
+ .community-page .community-tabs a{padding:7px 13px;font-size:13px;min-height:36px;display:inline-flex;align-items:center}
+ .community-page .community-aux-links{font-size:12px;gap:12px;margin-bottom:0}
+ .community-page .community-filter-toggle{margin:8px 0;padding:8px 0}
+ .community-page .community-list-note{display:none}
+ .community-page>p[role=status]{font-size:13px;margin:4px 0 8px}
+ .community-question-card{padding:14px 16px;margin:10px 0}
+ .community-question-card h2{font-size:16px;line-height:1.45}
+ .community-question-card p{font-size:12px}
+ .community-detail .page-heading h1{font-size:21px}
+ .community-detail .community-back{font-size:13px}
+ .community-page .community-card{padding:16px}
+ .community-page .community-identity{gap:12px}
+ .community-page .community-logo{width:52px;min-width:52px;height:52px}
+ .community-page .community-identity h3{font-size:16px}
+}
+@media (max-width:640px){
+ .community-page .community-badge,.community-page .temp-chip{font-size:11px !important;padding:3px 9px;min-height:26px}
+ .community-page .community-tags{gap:6px;margin:8px 0}
+ .community-page .community-actions .button{min-height:32px;padding:4px 12px}
+ .community-network .community-identity>div>.community-badge:first-of-type{display:none}
+ .community-page .community-logo{font-size:11px;white-space:nowrap;text-align:center}
+ .community-page .community-card p{margin:6px 0}
+ .community-detail .community-badge{margin:8px 0}
+}
