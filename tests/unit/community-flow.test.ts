@@ -4,11 +4,12 @@ vi.mock('@/lib/supabase', () => ({
  isDbConfigured: () => true,
  db: () => ({ from: (table: string) => {
   const filters: [string, unknown][] = [];
+  const lower: [string,string][] = [];
   let patch: Record<string, unknown> | undefined;
   let deleting = false;
-  const resolve = () => { const rows = (memory.tables[table] ?? []).filter(row => filters.every(([key, value]) => row[key] === value)); if (patch) rows.forEach(row => Object.assign(row, patch)); if(deleting) memory.tables[table] = (memory.tables[table] ?? []).filter(r=>!rows.includes(r)); return { data: rows, error: null }; };
+  const resolve = () => { const rows = (memory.tables[table] ?? []).filter(row => filters.every(([key, value]) => row[key] === value) && lower.every(([key,value])=>String(row[key])>=value)); if (patch) rows.forEach(row => Object.assign(row, patch)); if(deleting) memory.tables[table] = (memory.tables[table] ?? []).filter(r=>!rows.includes(r)); return { data: rows, error: null }; };
   const query = {
-   select: () => query, eq: (key: string, value: unknown) => { filters.push([key, value]); return query; }, order: () => query,
+   select: () => query, gte: (key:string,value:string)=>{lower.push([key,value]);return query;}, eq: (key: string, value: unknown) => { filters.push([key, value]); return query; }, order: () => query,
    maybeSingle: async () => ({ ...resolve(), data: resolve().data[0] ?? null }),
    update: (value: Record<string, unknown>) => { patch = value; return query; },
    delete: () => {deleting=true;return query;},
@@ -22,7 +23,7 @@ vi.mock('@/lib/partner-store', () => ({ readPartner: memory.partner }));
 vi.mock('@/lib/listings', () => ({ getPublicListing: memory.listing, getPublicListings: memory.listings }));
 vi.mock('@/lib/auth', () => ({ assertAdmin: memory.admin }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-import { createPost, createOperatorAnswer, createAnswer, publicPosts, publicAnswers, myQuestion } from '@/lib/community-store';
+import { createInsight, publicInsights, createPost, createOperatorAnswer, createAnswer, publicPosts, publicAnswers, myQuestion } from '@/lib/community-store';
 import { communityAction } from '@/app/admin/community/actions';
 import { hashPartnerToken } from '@/lib/partner-document';
 beforeEach(() => { memory.tables = {}; vi.resetAllMocks(); });
@@ -102,4 +103,21 @@ test('operator answers require admin, publish without a listing, moderate and hi
  expect(await communityAction({type:'answer',id:answer.id,revision:answer.revision,content:'수정한 안내',state:'published'})).toEqual({});
  expect((await publicAnswers())[0].content).toBe('수정한 안내');
  post.state = 'archived'; expect(await publicAnswers()).toEqual([]);
+});
+
+
+test('insights publish only for admins, reject duplicate titles, stay out of questions, validate moderation and archive',async()=>{
+ const input={title:'출처 있는 인사이트',summary:'목록 요약',content:'가'.repeat(300),insight_type:'시장 인사이트',tags:['3PL'],sources:[{name:'출처',url:'https://example.com/report'}]};
+ memory.admin.mockRejectedValueOnce(new Error('Unauthorized'));
+ await expect(createInsight(input)).rejects.toThrow('Unauthorized');
+ expect(memory.tables.community_posts).toBeUndefined();
+ const id=await createInsight(input);
+ expect(await publicPosts()).toEqual([]);
+ expect(await publicInsights()).toMatchObject([{id,kind:'insight',author:'operator',summary:'목록 요약'}]);
+ expect(JSON.stringify(await publicInsights())).not.toContain('revision');
+ await expect(createInsight(input)).rejects.toThrow('30일');
+ const row=memory.tables.community_posts[0];
+ expect(await communityAction({...input,type:'post',id,revision:row.revision,state:'published',content:'짧은 본문'})).toHaveProperty('error');
+ expect(await communityAction({...input,type:'post',id,revision:row.revision,state:'archived'})).toEqual({});
+ expect(await publicInsights()).toEqual([]);
 });

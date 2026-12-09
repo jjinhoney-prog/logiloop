@@ -1,10 +1,11 @@
+import InsightDetail from '@/components/community/insight-detail';
 import Link from 'next/link';
 import { partnerRegions } from '@/lib/community-phase2';
 import { networkPartners } from '@/lib/partner-post-store';
 import { PartnerIdentity, TopicBadges } from '@/components/community/cards';
 import { CardActions } from '@/components/community/interactions';
 import { notFound } from 'next/navigation';
-import { publicPosts, publicAnswers } from '@/lib/community-store';
+import { publicInsights, publicPosts, publicAnswers } from '@/lib/community-store';
 import { communityRegionGroup, questionSchema } from '@/lib/community';
 import { pageMetadata } from '@/lib/page-metadata';
 import { PageHeading, SectionTitle } from '@/components/ui';
@@ -12,12 +13,14 @@ import { communityRequestContext } from '@/lib/community';
 import { CommunityQuoteLink } from '@/components/community/analytics';
 export const dynamic = 'force-dynamic';
 export async function generateMetadata(props: PageProps<'/community/[id]'>) {
- const { id } = await props.params; const post = (await publicPosts()).find(p => p.id === id); if (!post) notFound();
+ const { id } = await props.params; const post = (await Promise.all([publicPosts(),publicInsights()])).flat().find(p => p.id === id); if (!post) notFound();
  return pageMetadata(post.title, post.content.slice(0, 150), `/community/${id}`);
 }
 export default async function Page(props: PageProps<'/community/[id]'>) {
  const { id } = await props.params;
- const [posts, allAnswers, partners] = await Promise.all([publicPosts(), publicAnswers(), networkPartners()]);
+ const [posts, allAnswers, partners, insights] = await Promise.all([publicPosts(), publicAnswers(), networkPartners(), publicInsights()]);
+ const insight = insights.find(p=>p.id === id);
+ if(insight) return <InsightDetail post={insight} partner={partners.find(p=>p.id===insight.related_listing_id)} questions={posts.filter(p=>p.tags?.some(t=>insight.tags.includes(t))).slice(0,3).map(post=>({post,count:allAnswers.filter(a=>a.post_id===post.id).length}))}/>;
  const post = posts.find(p => p.id === id); if (!post) notFound();
  const answers = allAnswers.filter(a => a.post_id === id);
  const matches = partners.filter(p => partnerRegions(p).includes(communityRegionGroup(post.region)) && (post.temperature === '미정' || p.temperature.includes('복수') || (post.temperature === '복합' ? p.temperature.includes('복합') || ['상온','냉장','냉동'].filter(t=>p.temperature.includes(t)).length > 1 : p.temperature.includes(post.temperature)))).slice(0,3);

@@ -6,7 +6,7 @@ import { communityAction } from '@/app/admin/community/actions';
 import dynamic from 'next/dynamic';
 import OperatorAnswer from './operator-answer';
 const QuestionForm = dynamic(() => import('./question-form')); 
-interface Row { id: string; revision: string; state: string; content: string; title?: string; post_id?: string; listing_id?: string | null; author?: string; tags?: string[]; wanted_responder?: string }
+interface Row { kind?: string; id: string; revision: string; state: string; content: string; title?: string; post_id?: string; listing_id?: string | null; author?: string; tags?: string[]; wanted_responder?: string }
 export default function CommunityAdmin({ posts, answers }: { posts: Row[]; answers: Row[] }) {
  const formId = useId();
  const [createOpen, setCreateOpen] = useState(false);
@@ -20,6 +20,6 @@ export default function CommunityAdmin({ posts, answers }: { posts: Row[]; answe
  {type === 'post' && <TopicFields tags={row.tags} wanted={row.wanted_responder} />}
  <div className="community-field"><label htmlFor={`${formId}-${type}-${row.id}-content`}>본문</label><textarea id={`${formId}-${type}-${row.id}-content`} aria-describedby={`${formId}-guidance`} name="content" defaultValue={row.content} required maxLength={5000} rows={5} /></div>
  <div className="community-tabs"><button className="button button-yellow" value="published" disabled={busy}>{busy ? '저장 중' : '수정 후 승인'}</button><button className="button button-outline" value="rejected" disabled={busy}>반려</button>{type === 'post' && <button className="button button-outline" value="archived" disabled={busy}>내리기</button>}</div>
- </form>{type === 'post' && row.state === 'published' && <OperatorAnswer postId={row.id}/>}</div>)}</section>)}
+ </form>{type === 'post' && row.kind !== 'insight' && row.state === 'published' && <OperatorAnswer postId={row.id}/>}</div>)}</section>)}
  </div>;
 }
