@@ -271,3 +271,63 @@ Obsidian 기록: 기존 `11 Orca/logiloop/Codex 수동 작업 기록.md`에 추�
 Obsidian 기록: 기존 수동 기록에 추가할 내용을 준비했으나 작업 폴더 밖 쓰기 승인이 `Rejected("approval request failed")`로 거절되어 볼트에는 저장하지 못했습니다. 본 문서에 작업 결과를 보존했습니다.
 
 RESULT: 부분성공 — 1~6 구현·조사와 check는 완료했으나 권한 차단으로 브라우저 E2E는 미검증입니다.
+
+
+## 기존 실패 정리
+
+### 4차 배포 전 정리 — TK-20261209-900dddaa52274373a5820f2fd664f94f (2026-12-09)
+
+확인한 작업 기준: `feat/community`, HEAD `b2d16c7`. Git은 status·log·show·diff·branch 조회만 사용했고 쓰기·커밋·orca 명령·외부 발송·운영 DB·배포는 하지 않았습니다. 아래 18건은 기존 실패에 대한 코드 수정 내역이며, 이번 브라우저 통과 결과가 아닙니다.
+
+### 숨긴 채 배포
+
+- `COMMUNITY_PUBLIC === '1'`일 때만 문답 내비게이션, 문답 사이트맵 주소, 업체 상세 답변 영역을 표시하고 목록·상세 색인을 허용합니다.
+- 기본값·빈 값·`0`·`true` 등 그 외 값에서는 모두 숨깁니다. `/community` 하위는 공통 레이아웃의 noindex를 상속하며 직접 URL 열람·질문 접수·업체 답변·관리자는 유지합니다. 숨김은 접근 통제 기능이 아닙니다.
+- `/community/mine`은 공개 스위치와 무관하게 noindex/nofollow·no-referrer를 유지하고 사이트맵에서 제외합니다.
+- 환경변수는 서버에서 읽고 내비게이션에는 불리언 props만 전달합니다. `.env.example`·README 표에 추가했으며 **환경변수 변경 후 재배포**합니다(정적 페이지의 공통 내비게이션도 같은 상태 반영).
+- 일반·관리자·benchmark Playwright 앱 webServer env에 `COMMUNITY_PUBLIC=1`을 지정했습니다. 기존 서버를 재사용할 경우 환경이 다를 수 있으므로 외부 검수에서는 기존 서버를 종료한 뒤 실행합니다.
+- 단위 테스트에서 미설정·빈 값·`0`·`true`·`1` 각각의 메뉴 필터, 목록·상세·접수 메타데이터 상속, 내 질문 비공개 정책, 사이트맵, 업체 상세 답변 렌더링을 확인합니다. 기존 API·권한·승인 테스트도 유지합니다.
+
+### 건별 처리 (기존 18건)
+
+| 실행 | 기존 실패 | 처리 구분 | 실제 수정·유지한 검증 |
+| --- | --- | --- | --- |
+| desktop | catalog-compare:29 검색·정렬 | 테스트 수정 | 업체 article 역할로 변경. b2b/B2B 모두 같은 업체 1건, 검색 초기화 후 3건·빈 검색어, 창고 면적 내림차순의 첫 업체 검증 유지 |
+| desktop | catalog-compare:100 업체 상세 | 테스트 수정 | 조건부 배너 대신 업체 identity 영역과 정확한 h1 검증. mock 거리·분·조회 불가·운영 거점 제목 검증 유지 |
+| desktop | catalog-compare:133 noindex | 테스트 수정 | 홈 index/follow 및 현재 홈 title로 변경. 보안 헤더 검증 유지. 아래 Git 근거 참조 |
+| desktop | landing-flow:29 필터 전달 | 테스트 수정 | 피킹 결과 1건·업체명 확인 후 냉장 필터. 현재 ‘요구조건 알려주기’ → 견적 요청 경로·온도 체크·필요 업무·메모 확인. mock 접수 payload까지 냉장·피킹 유지 검증 추가 |
+| desktop | lease-review:3 홈 진입 | 테스트 수정 | 의도된 홈 개편 확인 후 `/consultation?situation=rent-review` 진입. 임차료·관리비·면적·지역·VAT·되돌아가 수정·최종 접수 값 검증 유지. 홈 수정 없음 |
+| desktop | shell-a11y:45 /partners | 화면 수정 | 검색 조건 div와 제공 서비스 div에 role=group 부여. aria-label을 허용하는 의미 있는 그룹으로 수정. axe 기대값 완화 없음 |
+| mobile | catalog-compare:29 검색·정렬 | 테스트 수정 | desktop과 동일한 검색 대소문자·초기화·정렬 검증 |
+| mobile | catalog-compare:100 업체 상세 | 테스트 수정 | desktop과 동일한 업체 제목·identity·거리 검증 |
+| mobile | catalog-compare:133 noindex | 테스트 수정 | desktop과 동일한 공개 색인·홈 title·보안 헤더 검증 |
+| mobile | landing-flow:29 필터 전달 | 테스트 수정 | desktop과 동일한 필터 → 견적 화면 → 접수 payload 검증 |
+| mobile | lease-review:3 홈 진입 | 테스트 수정 | 현재 상담 경로로 진입, 기존 임차 조건 흐름 전체 유지 |
+| mobile | shell-a11y:45 /partners | 화면 수정 | 동일한 두 div의 접근성 수정, 모바일 axe 검증 유지 |
+| desktop | modusign:3 DB 연결 | 테스트 설정 수정 | 기본 mock DB 3507 → 관리자 webServer와 같은 3303. 수동 상태 저장·새로고침·자체 서명 미생성 검증 유지 |
+| desktop | partners:5 status-tag strict | 테스트 수정 | 등록한 회사의 단일 행으로 한정, 검토 상태와 공개 상태 두 태그를 정확히 `[등록 준비 완료, 미공개]`로 검증. 센터 보완·검토·링크 교체·구 링크 401·새 링크·비공개 검증 유지 |
+| desktop | proxy-quote:7 기한 3일 경과 | 테스트 수정 | 앱 KST 계산은 올바름. 과거 기한·미래 유효기간 fixture를 KST 달력 날짜로 생성. 3일 경과 기대값 유지 |
+| mobile | modusign:3 DB 연결 | 테스트 설정 수정 | 동일한 mock DB 3303 정합성 수정 |
+| mobile | partners:5 status-tag strict | 테스트 수정 | 동일한 단일 업체 행·두 상태 및 전체 등록·보완·링크 교체 검증 |
+| mobile | proxy-quote:7 기한 3일 경과 | 테스트 수정 | 동일한 KST fixture 수정, 기한 후 업체 회신 테스트의 날짜도 일관되게 수정 |
+
+### 정책·날짜 판단 근거
+
+- 공개 색인: `git log -S 'index: true' -- app/layout.tsx` 및 `git show 5696a3c -- app/layout.tsx` 확인. 2026-11-03 커밋에서 Google·Naver 인증과 metadataBase를 추가하면서 robots를 false/false → true/true로 명시적으로 바꿨습니다. 공개 검색 전환으로 판단하여 테스트만 맞췄습니다. 예시 매물 자체의 noindex 정책은 기존 단위 테스트로 유지합니다.
+- 홈 진입: `git show 759e5f1 -- components/home/home.tsx`에서 전국 매칭 목적의 홈 개편과 함께 ‘지금 내는 창고 임차료 검토’ 링크가 제거된 diff를 확인했습니다. 현재 상담의 rent-review 경로는 살아 있으므로 테스트 진입만 변경했습니다. 홈 수정이나 링크 복원은 하지 않았습니다.
+- 날짜: `lib/quotes.ts`의 `daysUntilDeadline`은 `now + 9시간`을 날짜로 변환한 뒤 기한과 일수 차이를 구합니다. 기존 테스트는 UTC 날짜에서 3일을 빼므로 KST 00~09시에 하루 더 경과한 것으로 계산될 수 있습니다. 앱 계산은 유지하고 fixture를 같은 KST 기준으로 변경했습니다. 기존 단위 테스트에도 KST 01시 경계 검증이 있습니다.
+
+### 검증·인계
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| `npm run check` | 종료 0. lint·typecheck·37파일/254개 단위 테스트·production build 통과. `/private/tmp/community-rework-4-check.log` |
+| 일반 E2E (catalog-compare·landing-flow·lease-review·shell-a11y) | 종료 1. 웹서버 `listen EPERM 0.0.0.0:3200`으로 테스트 본문 실행 전 차단. `/private/tmp/community-rework-4-e2e.log` |
+| 관리자 E2E (modusign·등록/보완·기한 경과) | 종료 1. mock DB `listen EPERM 127.0.0.1:3303`으로 테스트 본문 실행 전 차단. `/private/tmp/community-rework-4-e2e-admin.log` |
+| `git diff --check` | 통과 |
+
+다음 할 일: 똑똑키가 샌드박스 밖에서 일반·관리자 E2E 전체와 문답 운영 흐름을 검수하고 커밋합니다. 배포 기본값은 `COMMUNITY_PUBLIC=0` 또는 미설정이며 공개 전환은 `1`로 변경 후 재배포합니다. 이번 실행만으로 기존 18건의 브라우저 통과를 확정하지 않습니다.
+
+Obsidian 기록: 기존 logiloop 수동 기록에 추가할 내용을 준비했으나 작업 폴더 밖 쓰기 승인 요청이 `Rejected("approval request failed")`로 거절되었습니다. 볼트 저장은 미완료이며 이번 작업 기록은 본 문서에 보존했습니다.
+
+RESULT: 부분성공 — 공개 스위치·기존 18건 수정 및 check는 완료했으나 샌드박스 포트 차단으로 E2E는 외부 재검증이 필요합니다.

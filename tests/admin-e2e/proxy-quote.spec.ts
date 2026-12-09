@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
+// 날짜 입력은 앱의 회신기한과 동일한 KST 달력 날짜를 사용합니다.
+const kstDate = (offsetDays: number) => new Date(Date.now() + (9 * 3600000) + offsetDays * 86400000).toISOString().slice(0, 10);
 const DB = process.env.BENCHMARK_DB_URL || 'http://127.0.0.1:3303';
 test.beforeEach(async ({ request }) => { await request.post(`${DB}/reset`); });
 
@@ -8,8 +10,8 @@ test('late partner quote in its own format → admin standard entry → shipper 
   test.setTimeout(90000); page.setDefaultTimeout(15000);
   await page.setExtraHTTPHeaders({ 'x-forwarded-for': testInfo.project.name === 'mobile' ? '127.0.6.2' : '127.0.6.1' });
   const now = new Date().toISOString();
-  const past = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
-  const future = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
+  const past = kstDate(-3);
+  const future = kstDate(20);
   await request.post(`${DB}/rest/v1/inquiries`, { data: { kind: 'consultation', tier: 1, company: '정리 비공개 화주', name: '화주', phone: '01011112222', item: '생활용품', region: '부산', region_detail: '강서구', temperature: '상온', volume: '보관 100팔레트', timing: '즉시', note: '', source: '테스트', created_at: now, updated_at: now } });
   const group = randomUUID(); const id = randomUUID();
   const spec = { item: '생활용품', region: '부산 강서구', temperature: '상온', start: '즉시', sku: '', peak: '', operations: '', deadline: past, quantities: ['100', '0', '1000', '0', '0', '0'], units: ['팔레트·월', '팔레트', '주문건', '건', '건', '건'] };
@@ -57,8 +59,8 @@ test('partner can still reply on the standard form within 7 days after the deadl
   await page.setExtraHTTPHeaders({ 'x-forwarded-for': testInfo.project.name === 'mobile' ? '127.0.6.4' : '127.0.6.3' });
   const { createHash } = await import('node:crypto');
   const now = new Date().toISOString();
-  const past = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
-  const future = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
+  const past = kstDate(-2);
+  const future = kstDate(20);
   await request.post(`${DB}/rest/v1/inquiries`, { data: { kind: 'consultation', tier: 1, company: '링크 화주', name: '화주', phone: '01011113333', item: '생활용품', region: '부산', region_detail: '강서구', temperature: '상온', volume: '', timing: '', note: '', source: '테스트', created_at: now, updated_at: now } });
   const id = randomUUID(); const token = 'c'.repeat(64);
   const spec = { item: '생활용품', region: '부산 강서구', temperature: '상온', start: '즉시', sku: '', peak: '', operations: '', deadline: past, quantities: ['100', '0', '1000', '0', '0', '0'], units: ['팔레트·월', '팔레트', '주문건', '건', '건', '건'] };

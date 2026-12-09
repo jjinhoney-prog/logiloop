@@ -27,17 +27,35 @@ test('home situation carries into the request; unknown conditions can be submitt
 });
 
 test('catalog filters and partner services survive the request handoff', async ({ page }) => {
+  let posted: Record<string, unknown> | undefined;
+  await page.route('**/api/inquiry', route => {
+    posted = route.request().postDataJSON();
+    return route.fulfill({ json: { ok: true, id: 42 } });
+  });
   await page.goto('/partners');
   await page.getByRole('combobox', { name: '제공 작업', exact: true }).click();
   await page.getByRole('option', { name: '피킹', exact: true }).click();
-  await expect(page.locator('.catalog-card')).toHaveCount(1);
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('article')).toHaveAccessibleName('양산권 냉장식품 3PL 파트너');
   await page.getByRole('combobox', { name: '온도', exact: true }).click();
   await page.getByRole('option', { name: '냉장', exact: true }).click();
-  await page.getByRole('link', { name: '이 조건으로 물류 요청하기' }).click();
-  await expect(page.getByRole('radio', { name: /물류를 처음 맡기려고 해요/ })).toBeChecked();
-  await page.getByRole('button', { name: '기본 조건 입력' }).click();
-  await expect(page.getByRole('combobox', { name: '필요 온도대', exact: true })).toContainText('냉장');
-  await expect(page.locator('textarea')).toHaveValue('필요 작업: 피킹');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.getByRole('link', { name: '요구조건 알려주기' }).click();
+  await expect(page).toHaveURL(/\/quote\/request\?/);
+  const params = new URL(page.url()).searchParams;
+  expect(params.get('temperature')).toBe('냉장');
+  expect(params.get('service')).toBe('피킹');
+  await expect(page.getByRole('checkbox', { name: '냉장', exact: true })).toBeChecked();
+  await expect(page.getByLabel('필요 업무 직접 입력')).toHaveValue('피킹');
+  await expect(page.getByLabel('추가 요청 · 선택')).toHaveValue('필요 작업: 피킹');
+  for (const [name, value] of Object.entries({ company: '테스트 화주', name: '담당자', phone: '01012345678', item: '식품' })) {
+    await page.locator(`[name="${name}"]`).fill(value);
+  }
+  await page.locator('[name="consent"]').check();
+  await page.locator('[name="shipper.shareConsent"]').check();
+  await page.getByRole('button', { name: '3PL 견적 요청 접수' }).click();
+  await expect(page.getByRole('heading', { name: '3PL 견적 요청을 접수했습니다' })).toBeVisible();
+  expect(posted).toMatchObject({ temperature: '냉장', note: '필요 작업: 피킹', shipperQuote: { services: ['피킹'] } });
 });
 
 test('partnership captures its own fields and disclosure preference', async ({ page }) => {

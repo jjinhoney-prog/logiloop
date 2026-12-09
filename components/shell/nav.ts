@@ -12,6 +12,10 @@ export const navigation: { href: Route; title: string; icon: LucideIcon }[] = [
   { href: '/insights', title: '물류 가이드', icon: BookOpen },
 ];
 
+export function publicNavigation(communityPublic: boolean) {
+  return navigation.filter(item => item.href !== '/community' || communityPublic);
+}
+
 const secondaryLabels: [prefix: string, label: string][] = [
   ['/requests', '진행 중인 화주 요청'],
   ['/agreements/sign', '계약 확인·전자서명'],

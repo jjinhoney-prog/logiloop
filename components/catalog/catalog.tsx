@@ -98,7 +98,7 @@ export default function Catalog({ type, items, region, initial }: { type: Listin
         {region ? `${items.some(isOwnerRegisteredListing) ? '지음부동산 등록 매물과 ‘임대인 등록’ 표시가 붙은 임대인 직접 등록 매물입니다.' : '지음부동산 등록 매물입니다.'} 현재 공실·임대 조건·입주 가능일은 상담 시 다시 확인합니다.` : examplesOnly ? '현재 목록은 부울경 가상 예시입니다. 물류 요청은 전국 어디든 검토 가능합니다.' : '‘예시’ 표시가 없는 매물은 지음부동산 등록 매물입니다. ‘임대인 등록’ 표시는 임대인이 직접 올린 정보로, 상담 시 서류·현장을 확인합니다.'}
       </DemoNotice>
       <Filters warehouse={warehouse} fixedRegion={region?.name} value={filters} serviceOptions={serviceOptions} onChange={change} onReset={reset} />
-      {!warehouse && <div className="tags" aria-label="선택한 검색 조건">{Object.entries(filters).filter(([key,value])=>value&&value!==initialFilters[key as keyof FilterState]).map(([key,value])=><button className="text-button" key={key} onClick={()=>change({[key]:initialFilters[key as keyof FilterState]})}>{value} 해제</button>)}</div>}
+      {!warehouse && <div className="tags" role="group" aria-label="선택한 검색 조건">{Object.entries(filters).filter(([key,value])=>value&&value!==initialFilters[key as keyof FilterState]).map(([key,value])=><button className="text-button" key={key} onClick={()=>change({[key]:initialFilters[key as keyof FilterState]})}>{value} 해제</button>)}</div>}
       <div className="results-bar">
         <p>
           전체 <strong>{results.length}</strong>개 {examplesOnly && <span>· 예시 데이터</span>}
