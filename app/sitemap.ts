@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const listings = isDbConfigured() ? await getPublicListings() : [];
   return [
     ...paths,
-    ...(isCommunityPublic() ? ['/community', ...(await publicPosts()).map(p => `/community/${p.id}`)] : []),
+    ...(isCommunityPublic() ? ['/community', '/network', ...(await publicPosts()).map(p => `/community/${p.id}`), ...[...new Set((await publicPosts()).flatMap(p => p.tags ?? []))].map(t => `/community/tag/${encodeURIComponent(t)}`)] : []),
     ...warehouseRegions.map((region) => warehouseRegionHref(region.slug)),
     ...articles.map((article) => `/insights/${article.id}`),
     ...listings.filter((listing) => !isExampleListing(listing)).map((listing) => `/${listing.type === 'warehouse' ? 'warehouses' : 'partners'}/${encodeURIComponent(listing.id)}`),

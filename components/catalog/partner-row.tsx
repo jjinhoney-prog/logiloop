@@ -1,5 +1,6 @@
 'use client';
 
+import { partnerLogoUrl } from '@/lib/partner-logo';
 import { operatingRegionLabel } from '@/lib/partner-regions';
 import {officialPartnerMedia} from '@/lib/official-partner-media';
 import { useState } from 'react';
@@ -13,7 +14,7 @@ import styles from './partner-row.module.css';
 
 export default function PartnerRow({ item }: { item: Listing }) {
   const [failedLogo, setFailedLogo] = useState<string>();
-  const logoUrl = item.imageUrl || officialPartnerMedia[item.id]?.logo.url;
+  const logoUrl = partnerLogoUrl(item);
   const hasLogo = !!logoUrl && failedLogo !== logoUrl;
   const services = [...new Set(item.service.split('·').map(s => s.trim()).filter(Boolean))];
   return <article className={styles.row} aria-label={item.name}>

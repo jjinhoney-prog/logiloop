@@ -1,0 +1,5 @@
+'use client';
+import { useState } from 'react';
+import NewsFields from './news-fields';
+import { communityVisitContext } from '@/lib/funnel-client';
+export default function PartnerNews({credentials}:{credentials:{id:number;token:string}}) {const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);return <section><h2>업체 소식 작성</h2><form className="community-form" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;setBusy(true);try {const response=await fetch('/api/community/partner-post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(form)),...credentials,funnel:communityVisitContext()})});const result=await response.json();if(!response.ok)throw new Error(result.error);form.reset();setMessage('업체 소식이 접수되었습니다. 운영팀 확인 후 게시됩니다.');}catch(e){setMessage(e instanceof Error?e.message:'접수하지 못했습니다.');}finally{setBusy(false);}}}><NewsFields/><button className="button button-yellow" disabled={busy}>업체 소식 접수</button><p role="status">{message}</p></form></section>;}

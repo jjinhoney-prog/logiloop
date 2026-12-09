@@ -1,5 +1,6 @@
 'use client';
 
+import PartnerNews from '@/components/community/partner-news';
 import PartnerAnswers from '@/components/community/partner-answers';
 import { useEffect, useState } from 'react';
 import type { PartnerView } from '@/lib/partner-profile';
@@ -30,7 +31,7 @@ export default function PartnerManage() {
     return () => controller.abort();
   }, [attempt]);
   return <div className="page partner-page"><header className="partner-heading"><h1>업체 정보 보완</h1><p>센터별 시설과 현재 수용 가능한 물량을 알려주세요.<br />저장한 내용은 담당자가 확인하며, 자동 공개되지 않습니다.</p></header>
-    {error ? <div className="partner-error" role="alert"><p>{error}</p><button className="button button-outline" onClick={() => { setError(''); setView(null); setAttempt(x => x + 1); }}>다시 불러오기</button></div> : view && credentials ? <><p className="partner-review-state">접수번호 #{credentials.id} · 검토 상태: <strong>{view.stage}</strong></p><PartnerAnswers credentials={credentials} /><PartnerProfileEditor view={view} onSave={async (profile, revision) => {
+    {error ? <div className="partner-error" role="alert"><p>{error}</p><button className="button button-outline" onClick={() => { setError(''); setView(null); setAttempt(x => x + 1); }}>다시 불러오기</button></div> : view && credentials ? <><p className="partner-review-state">접수번호 #{credentials.id} · 검토 상태: <strong>{view.stage}</strong></p><PartnerAnswers credentials={credentials} /><PartnerNews credentials={credentials} /><PartnerProfileEditor view={view} onSave={async (profile, revision) => {
       const response = await fetch('/api/partnership/manage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...credentials, action: 'save', profile, revision }) });
       const result = await response.json(); if (!response.ok) throw new Error(result.error || '저장하지 못했습니다.'); setView(result); return result;
     }} /></> : <p role="status">업체 정보를 불러오는 중입니다.</p>}

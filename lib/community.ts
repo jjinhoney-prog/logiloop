@@ -1,3 +1,4 @@
+import { normalizeTags, normalizeWanted } from './community-phase2';
 import { warehouseRegions } from './warehouse-regions';
 export const communityRegionFilters = ['강서/신항', '김해', '양산', '창원/진해', '부산 도심', '그 밖의 지역'];
 export const communityRegions = [...new Set([...communityRegionFilters, ...warehouseRegions.map(r => r.name), '창원', '진해', '부산', '울산', '경남', '기타', '미정'])];
@@ -18,7 +19,7 @@ export function containsContact(value: string) {
 }
 
 export const communityTemperatures = ['상온', '냉장', '냉동', '복합', '미정'];
-export interface PublicPost { id: string; title: string; content: string; industry: string; region: string; volume: string; temperature: string; author: 'shipper' | 'operator'; created_at: string; published_at: string | null }
+export interface PublicPost { tags?: string[]; wanted_responder?: string; id: string; title: string; content: string; industry: string; region: string; volume: string; temperature: string; author: 'shipper' | 'operator'; created_at: string; published_at: string | null }
 export interface PublicAnswer { id: string; post_id: string; listing_id: string; content: string; company: string; published_at: string | null }
 export function textField(value: unknown, max: number) {
  if (typeof value !== 'string' || !value.trim() || value.trim().length > max) throw new Error('필수 항목과 입력 길이를 확인해 주세요.');
@@ -31,12 +32,12 @@ export function normalizePost(input: Record<string, unknown>) {
  if (!communityRegions.includes(region) || !communityTemperatures.includes(temperature)) throw new Error('지역과 온도대를 선택해 주세요.');
  const notification_email = typeof input.notification_email === 'string' ? input.notification_email.trim() : '';
  if (notification_email && (notification_email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notification_email))) throw new Error('이메일을 확인해 주세요.');
- return { title, content, industry, volume, region, temperature, notification_email };
+ return { title, content, industry, volume, region, temperature, notification_email, tags: normalizeTags(input.tags), wanted_responder: normalizeWanted(input.wanted_responder) };
 }
 // Whitelist at both query and return boundaries: never spread a database row publicly.
 export function publicPost(row: PublicPost): PublicPost {
  const { id, title, content, industry, region, volume, temperature, author, created_at, published_at } = row;
- return { id, title, content, industry, region, volume, temperature, author, created_at, published_at };
+ return { id, title, content, industry, region, volume, temperature, author, created_at, published_at, tags: row.tags ?? [], wanted_responder: row.wanted_responder ?? '' };
 }
 export function questionSchema(post: PublicPost, answers: PublicAnswer[]) {
  return { '@context': 'https://schema.org', '@type': 'QAPage', mainEntity: { '@type': 'Question', name: post.title, text: post.content, answerCount: answers.length, suggestedAnswer: answers.map(a => ({ '@type': 'Answer', text: a.content, url: `https://logiloop.co.kr/community/${post.id}#answer-${a.id}`, author: { '@type': 'Organization', name: a.company, url: `https://logiloop.co.kr/partners/${a.listing_id}` } })) } };

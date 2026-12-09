@@ -331,3 +331,53 @@ RESULT: 부분성공 — 1~6 구현·조사와 check는 완료했으나 권한 �
 Obsidian 기록: 기존 logiloop 수동 기록에 추가할 내용을 준비했으나 작업 폴더 밖 쓰기 승인 요청이 `Rejected("approval request failed")`로 거절되었습니다. 볼트 저장은 미완료이며 이번 작업 기록은 본 문서에 보존했습니다.
 
 RESULT: 부분성공 — 공개 스위치·기존 18건 수정 및 check는 완료했으나 샌드박스 포트 차단으로 E2E는 외부 재검증이 필요합니다.
+
+## 2차 — 레퍼런스 장치 전체 구현 (2026-12-09)
+
+요청: TK-20261209-900dddaa52274373a5820f2fd664f94f. 위의 과거 “2차로 남긴 것” 중 이번 지시의 기능은 아래 구현으로 대체합니다. git 쓰기·Orca 명령·외부 발송·운영 DB 적용·배포는 하지 않았습니다. 커밋은 똑똑키 담당입니다.
+
+### 기능별 완료 여부
+
+| 기능 | 구현 상태 | 내용 |
+| --- | --- | --- |
+| 물류 네트워크 | 완료 | `/network`, 공개 partner 매물 중 예시 제외. 기존 partner-row와 공통 로고 URL 결정 함수, 이미지 오류 fallback. 서비스·온도대 분류, 6개 권역·분류·온도 필터, 답변 수·평균 시간·최신 소식 1줄, 업체 상세 연결 |
+| 답변자 카드·인증 | 완료 | 답변 위 업체 로고·이름·등록 업체·분류·권역 뱃지. 질문 작성/관리자 수정에서 원하는 답변자 선택, 질문 목록·상세 표시 |
+| 주제 태그 | 완료 | 지정 15개 중 최대 3개, 중복·임의 값 서버 검증. 작성/수정 및 목록·상세 링크. `/community/tag/[slug]`, 없는 태그·공개 질문 0건은 404 |
+| 업체 소식 | 완료 | 기존 fragment 업체 토큰으로 전용 화면에서 접수, 관리자 revision 검사 후 승인/반려. 300자·종류·권역·온도·가능 시점. 공개 후 30일 만료를 조회 시 적용, 업체 비공개 시 제외. 사업자 전화·이메일 허용, 010 및 전각 표기 차단 |
+| 비즈프로필·응답 지표 | 완료 | 업체 상세 최근 소식·답변한 질문 제목 링크·답변 수·평균 첫 답변 시간. 별점·순위 없음 |
+| 공유·물류 카톡방 | 완료 | 질문·답변·네트워크 업체 카드에서 Web Share, 미지원 시 링크 복사. 카카오 SDK 없음. 관리자 권역별 URL 저장/교체/빈 값 삭제, 정확한 https open.kakao.com 호스트 검사. 설정한 권역만 문답·네트워크 버튼 표시 |
+| 저장하기 | 완료 | 질문·업체 식별 경로만 localStorage에 최대 500건 저장. `/community/saved`는 현재 공개 질문·업체와 대조하여 표시. 로그인·서버 저장 없음, 다른 탭의 변경도 동기화 |
+| 측정 | 완료 | 기존 funnel 허용 목록·클라이언트·서버 접수 이벤트·리포트에 network_visit, partner_post_submitted, share_click, save_click, kakao_room_click 추가. 토큰·내용·연락처 기록 없음 |
+| 공개 스위치 | 완료 | `COMMUNITY_PUBLIC=1`에서 네트워크·새 탭/메뉴·카톡방 버튼 노출, 네트워크·사용 중인 태그만 사이트맵 포함. 꺼짐 시 메뉴/사이트맵 제외·noindex. 기존 직접 주소 시범 검수 방식 유지. saved는 항상 noindex, 업체 상세 커뮤니티 섹션은 스위치 꺼짐 시 숨김 |
+| 모바일 | 구현 완료·브라우저 검수 필요 | 기존 CSS 토큰·button/button-yellow/button-outline·community-badge 사용. 네트워크 반응형 grid, 뱃지 줄바꿈, 로고 크기 제한, 본문 긴 문자열 줄바꿈 |
+
+평균 시간 산식: 업체별 각 질문의 `첫 공개 답변 시각 − 질문 공개 시각`의 합 / 유효한 서로 다른 질문 수 / 3,600,000 = 시간. 유효한 질문 3건 이상일 때만 표시합니다. 후속 답변으로 평균을 중복 계산하지 않으며, 최초 공개 시각은 관리자 수정·반려/재승인 시 보존합니다. 1시간 미만은 별도 문구, 나머지는 시간 단위 반올림입니다. 소식 재승인도 최초 공개일 기준 30일을 유지하며 자동 DB 삭제는 하지 않습니다.
+
+### 새 파일·수정 범위
+
+- 새 화면/API: `app/network/page.tsx`, `app/community/tag/[slug]/page.tsx`, `app/community/saved/page.tsx`, `app/api/community/partner-post/route.ts`.
+- 새 로직: `lib/community-phase2.ts`, `lib/partner-post-store.ts`, `lib/partner-logo.ts`.
+- 새 컴포넌트: `components/community/cards.tsx`, `interactions.tsx`, `topic-fields.tsx`, `partner-logo.tsx`, `news-fields.tsx`, `partner-news.tsx`, `phase2-admin.tsx`.
+- 새 테스트: `tests/unit/community-phase2.test.ts`, `tests/unit/community-tags.test.ts`.
+- 수정: 기존 질문 DTO·저장·관리자 승인, 문답 작성/목록/상세, 업체 전용 화면·업체 상세·partner-row, 내비·사이트맵·CSS, funnel 3개 파일, 기존 단위 테스트 및 `tests/admin-e2e/community.spec.ts`, `tests/admin-e2e/mock-db.mjs`.
+
+### SQL
+
+`supabase/012_community_phase2.sql`만 작성했고 실행하지 않았습니다. 011 이후 별도 승인된 운영 반영에서 실행합니다. 질문 `tags text[] default '{}'`, `wanted_responder text default ''`; 새 `partner_posts`, `community_rooms`; FK·길이·상태 제약·공개 조회 인덱스; 세 표 RLS on, anon/authenticated revoke, service_role grant. create/add/index 모두 if not exists로 재실행 가능합니다. mock DB도 새 표·질문 기본값·카톡방 upsert/delete를 지원합니다.
+
+### 검증 결과
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| 최종 `npm run check` | 종료 0. lint·typecheck·단위 테스트 **39파일 / 261개**·production build 통과. 로그 `/private/tmp/phase2-check.log` |
+| 단위 테스트 | 태그 허용 목록·3개/중복 검증, 0건 404, 원하는 답변자, 질문별 첫 답변 평균·표시 기준, 카톡 URL 우회 거부, 010/전각 차단·사업자 연락 허용, 정확한 만료 경계, 소식 토큰→승인→공개 DTO·revision 충돌·업체 비공개 제외, 방 생성/교체/삭제, 스위치 메뉴/사이트맵/noindex 검증 |
+| E2E 확장 | 태그 질문→승인→태그 페이지, 원하는 답변자, 질문 저장/해제→saved, 업체 소식 작성→승인→문답/네트워크/상세, 카톡 URL 저장→버튼, 업체 저장→saved 추가. 기존 개인정보·질문/답변 승인·내리기 검증 유지 |
+| `npm run e2e:admin -- community.spec.ts` | 종료 1. `listen EPERM 127.0.0.1:3303`으로 mock DB 시작 전 차단. 테스트 본문 미실행. 로그 `/private/tmp/phase2-e2e.log` |
+| E2E 샌드박스 밖 재실행 | 자동 승인 검토가 `Rejected("approval request failed")`로 거절. 실행되지 않음 |
+| `git diff --check` | 통과. git 조회만 수행, git 쓰기 없음 |
+
+다음 할 일: 똑똑키가 로컬 포트·브라우저 실행 가능한 환경에서 문답 E2E 데스크톱/모바일 및 모바일 화면을 검수하고 커밋합니다. 운영 SQL 적용·공개 전환·배포는 별도 승인 범위입니다. 이 문서의 “완료”는 구현 완료이며 브라우저 통과를 뜻하지 않습니다.
+
+Obsidian: 시작 시 홈·분류 기준·기존 logiloop 수동 기록을 읽었습니다. 결과를 기존 노트에 추가하는 작업 폴더 밖 쓰기 요청은 자동 승인 검토가 `Rejected("approval request failed")`로 거절하여 저장하지 못했습니다. 기록은 이 문서에 보존했습니다.
+
+RESULT: 부분성공 — 2차 기능 구현과 check(261개 테스트)는 완료했으나 샌드박스 포트·승인 제한으로 브라우저 E2E 및 Obsidian 저장은 미완료입니다.

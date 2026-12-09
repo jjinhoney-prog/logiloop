@@ -1,6 +1,6 @@
 export const funnelVersion = 'focused-home-v1';
-export const funnelClientEvents = ['home_visit', 'request_click', 'request_started', 'community_visit', 'question_started', 'community_quote_click'] as const;
-export type FunnelEvent = (typeof funnelClientEvents)[number] | 'request_submitted' | 'question_submitted' | 'answer_submitted';
+export const funnelClientEvents = ['home_visit', 'request_click', 'request_started', 'community_visit', 'question_started', 'community_quote_click', 'network_visit', 'share_click', 'save_click', 'kakao_room_click'] as const;
+export type FunnelEvent = (typeof funnelClientEvents)[number] | 'request_submitted' | 'question_submitted' | 'answer_submitted' | 'partner_post_submitted';
 export const funnelPlacements = ['hero', 'situation', 'bottom', 'navigation', 'form'] as const;
 export type FunnelPlacement = (typeof funnelPlacements)[number];
 
