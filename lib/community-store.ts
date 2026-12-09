@@ -1,5 +1,5 @@
 import 'server-only';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { db, isDbConfigured } from './supabase';
 import { publicPost, normalizePost, textField, type PublicPost, type PublicAnswer } from './community';
 import { readPartner } from './partner-store';
@@ -24,10 +24,10 @@ export async function publicAnswers(): Promise<PublicAnswer[]> {
  return result.filter((a): a is PublicAnswer => a !== null);
 }
 export async function createPost(input: Record<string, unknown>, author: 'shipper' | 'operator' = 'shipper') {
- const id = randomUUID();
- const { error } = await db().from('community_posts').insert({ ...normalizePost(input), id, kind: 'question', author, state: 'pending', revision: randomUUID() });
+ const id = randomUUID(), token = randomBytes(32).toString('hex');
+ const { error } = await db().from('community_posts').insert({ ...normalizePost(input), access_hash: createHash('sha256').update(token).digest('hex'), id, kind: 'question', author, state: 'pending', revision: randomUUID() });
  if (error) throw new Error('질문을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
- return id;
+ return { id, token };
 }
 export async function answerAccess(id: unknown, token: unknown) {
  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1 || typeof token !== 'string') throw new Error('유효한 업체 전용 링크로 접속해 주세요.');
@@ -59,4 +59,11 @@ export async function moderateCommunity(input: Record<string, unknown>) {
  const patch = { content: textField(input.content, 5000), ...(input.type === 'post' ? { title: textField(input.title, 120) } : {}), state: input.state, revision: randomUUID(), published_at: input.state === 'published' ? new Date().toISOString() : null };
  const { data, error } = await db().from(table).update(patch).eq('id', input.id).eq('revision', input.revision).select('id');
  if (error || !data?.length) throw new Error('정보가 변경되었습니다. 새로고침 후 다시 확인해 주세요.');
+}
+
+export async function myQuestion(token: unknown) {
+ if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;
+ const { data, error } = await db().from('community_posts').select(`${postFields},state`).eq('access_hash', createHash('sha256').update(token).digest('hex')).maybeSingle();
+ if (error || !data) return null;
+ return { post: publicPost(data), state: data.state === 'published' ? '게시됨' : data.state === 'pending' ? '검토 중' : '반려됨', answers: (await publicAnswers()).filter(a => a.post_id === data.id) };
 }

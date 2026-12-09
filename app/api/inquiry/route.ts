@@ -1,3 +1,4 @@
+import { publicAnswers } from '@/lib/community-store';
 import { Resend } from 'resend';
 import { saveInquiry, setMailStatus } from '@/lib/inquiries';
 import { buildEmailHtml, buildEmailText, buildSubject, isHoneypotFilled, normalizeInquiry, type NormalizedInquiry } from '@/lib/inquiry-email';
@@ -80,6 +81,17 @@ export async function POST(request: Request) {
     return json({ ok: false, error: '입력 내용을 확인해 주세요.', fields: errors as Record<string, string> }, 400);
   }
 
+  const origin = (body as Record<string, unknown>).communityOrigin;
+  if (origin && typeof origin === 'object' && !value.partnership) {
+    try {
+      const { post, answer } = origin as Record<string, unknown>;
+      const matched = (await publicAnswers()).find(a => a.id === answer && a.post_id === post && value.targetIds.includes(a.listing_id));
+      if (matched) {
+        const provenance = `물류 문답 답변에서 옴: ${matched.company}·질문 ${matched.post_id}`;
+        if (!value.data.note.includes(provenance)) value.data.note = `${value.data.note}\n${provenance}`.trim();
+      }
+    } catch { /* Provenance is optional: never block a quote request because the community lookup failed. */ }
+  }
   const attribution = !value.partnership ? funnelContext((body as Record<string, unknown>).funnel) : null;
   const accepted = () => {
     if (attribution) recordFunnelEvent('request_submitted', attribution.visitId, 'form');

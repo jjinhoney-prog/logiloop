@@ -55,3 +55,25 @@ export function homeVisitContext() {
   const current = visit();
   return current ? { visitId: current.id } : undefined;
 }
+
+// Separate visit identity so a community-only visit never enters the home cohort.
+function communityVisit(): Visit | null {
+ if (typeof window === 'undefined' || disabled()) return null;
+ try {
+  const key = 'logiloop:community-visit';
+  const raw = JSON.parse(sessionStorage.getItem(key) || 'null');
+  if (raw && raw.version === funnelVersion && validVisitId(raw.id) && Date.now() >= raw.createdAt && Date.now() - raw.createdAt < windowMs) return raw;
+  const current = { id: crypto.randomUUID(), createdAt: Date.now(), version: funnelVersion };
+  sessionStorage.setItem(key, JSON.stringify(current));
+  void send('community_visit', current, 'navigation');
+  return current;
+ } catch { return null; }
+}
+export function trackCommunityAction(event: 'community_visit' | 'question_started' | 'community_quote_click') {
+ const current = communityVisit();
+ if (current && event !== 'community_visit') void send(event, current, event === 'community_quote_click' ? 'navigation' : 'form');
+}
+export function communityVisitContext() {
+ const current = communityVisit();
+ return current ? { visitId: current.id } : undefined;
+}

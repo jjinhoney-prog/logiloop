@@ -19,13 +19,13 @@ vi.mock('@/lib/partner-store', () => ({ readPartner: memory.partner }));
 vi.mock('@/lib/listings', () => ({ getPublicListing: memory.listing }));
 vi.mock('@/lib/auth', () => ({ assertAdmin: async () => {} }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-import { createPost, createAnswer, publicPosts, publicAnswers } from '@/lib/community-store';
+import { createPost, createAnswer, publicPosts, publicAnswers, myQuestion } from '@/lib/community-store';
 import { communityAction } from '@/app/admin/community/actions';
 import { hashPartnerToken } from '@/lib/partner-document';
 beforeEach(() => { memory.tables = {}; vi.resetAllMocks(); });
 test('real store and moderation functions complete pending → published → answered → hidden in an isolated DB', async () => {
  const email = 'private@example.test';
- const id = await createPost({ title: '가상 DB 질문', content: '테스트 질문 내용', industry: '제조업', region: '경남', temperature: '상온', volume: '미정', notification_email: email });
+ const { id } = await createPost({ title: '가상 DB 질문', content: '테스트 질문 내용', industry: '제조업', region: '경남', temperature: '상온', volume: '미정', notification_email: email });
  expect(await publicPosts()).toEqual([]);
  const post = memory.tables.community_posts[0];
  expect(await communityAction({ type: 'post', id, revision: post.revision, title: post.title, content: post.content, state: 'published' })).toEqual({});
@@ -43,4 +43,17 @@ test('real store and moderation functions complete pending → published → ans
  await communityAction({ type: 'answer', id: answer.id, revision: answer.revision, content: answer.content, state: 'rejected' }); expect(await publicAnswers()).toEqual([]);
  await communityAction({ type: 'answer', id: answer.id, revision: answer.revision, content: answer.content, state: 'published' });
  await communityAction({ type: 'post', id, revision: post.revision, title: post.title, content: post.content, state: 'archived' }); expect(await publicPosts()).toEqual([]); expect(await publicAnswers()).toEqual([]);
+});
+
+test('private question capability stores only a hash and exposes no other question', async () => {
+ const { id, token } = await createPost({ title: '내 질문', content: '보관 질문입니다', industry: '식품', volume: '300개', region: '김해', temperature: '냉장' });
+ const row = memory.tables.community_posts[0];
+ expect(row.access_hash).toBe(hashPartnerToken(token));
+ expect(JSON.stringify(memory.tables)).not.toContain(token);
+ expect(await myQuestion('b'.repeat(64))).toBeNull();
+ expect(await myQuestion('invalid')).toBeNull();
+ expect(await myQuestion(token)).toMatchObject({ post: { id }, state: '검토 중', answers: [] });
+ row.state = 'published'; expect((await myQuestion(token))?.state).toBe('게시됨');
+ row.state = 'rejected'; expect((await myQuestion(token))?.state).toBe('반려됨');
+ expect(JSON.stringify(await myQuestion(token))).not.toContain('access_hash');
 });

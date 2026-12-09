@@ -23,6 +23,7 @@ describe('공개 검색 대상 구분', () => {
     const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls).toContain('https://logiloop.co.kr/warehouses/zium-10001');
     expect(urls).toContain('https://logiloop.co.kr/community');
+    expect(urls.some(url => url.includes('/community/mine'))).toBe(false);
     expect(urls).toContain('https://logiloop.co.kr/community/public-question');
     for (const example of seedListings) expect(urls.some((url) => url.endsWith(`/${example.id}`))).toBe(false);
     expect(listingMetadata(real).alternates?.canonical).toBe('/warehouses/zium-10001');

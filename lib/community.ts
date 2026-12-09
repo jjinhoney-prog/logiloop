@@ -1,5 +1,22 @@
 import { warehouseRegions } from './warehouse-regions';
-export const communityRegions = [...warehouseRegions.map(r => r.name), '부산', '울산', '경남', '기타', '미정'];
+export const communityRegionFilters = ['강서/신항', '김해', '양산', '창원/진해', '부산 도심', '그 밖의 지역'];
+export const communityRegions = [...new Set([...communityRegionFilters, ...warehouseRegions.map(r => r.name), '창원', '진해', '부산', '울산', '경남', '기타', '미정'])];
+export function communityRegionGroup(region: string) {
+ if (communityRegionFilters.includes(region)) return region;
+ return ({ '부산 강서구': '강서/신항', 부산: '부산 도심', 창원: '창원/진해', 진해: '창원/진해' } as Record<string, string>)[region] ?? '그 밖의 지역';
+}
+export function communityRequestContext(region: string, temperature: string) {
+ const mapped = ({ '강서/신항': '부산', '부산 강서구': '부산', '부산 도심': '부산', 김해: '경남', 양산: '경남', 창원: '경남', 진해: '경남', '창원/진해': '경남', '그 밖의 지역': '아직 모름', 기타: '아직 모름', 미정: '아직 모름' } as Record<string,string>)[region] ?? region;
+ return { region: mapped, regionDetail: region, temperature: temperature === '복합' ? '복수 온도대 · 별도 확인' : temperature === '미정' ? '아직 모름' : temperature };
+}
+export const contactWarning = '연락처는 적지 말아 주세요. 답변은 이 화면과 확인 주소로 보실 수 있습니다.';
+export function containsContact(value: string) {
+ const text = value.normalize('NFKC');
+ return /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text)
+  || /(?<!\d)(?:01[016789]|02|0[3-6][1-5]|050[2-8]|070|080)[ .-]*\d{3,4}[ .-]*\d{4}(?!\d)/.test(text)
+  || /(?<!\d)\d{3}[ .-]*\d{2}[ .-]*\d{5}(?!\d)/.test(text);
+}
+
 export const communityTemperatures = ['상온', '냉장', '냉동', '복합', '미정'];
 export interface PublicPost { id: string; title: string; content: string; industry: string; region: string; volume: string; temperature: string; author: 'shipper' | 'operator'; created_at: string; published_at: string | null }
 export interface PublicAnswer { id: string; post_id: string; listing_id: string; content: string; company: string; published_at: string | null }
@@ -9,6 +26,7 @@ export function textField(value: unknown, max: number) {
 }
 export function normalizePost(input: Record<string, unknown>) {
  const title = textField(input.title, 120), content = textField(input.content, 5000), industry = textField(input.industry, 80), volume = textField(input.volume, 80);
+ if (containsContact(title) || containsContact(content)) throw new Error(contactWarning);
  const region = textField(input.region, 40), temperature = textField(input.temperature, 20);
  if (!communityRegions.includes(region) || !communityTemperatures.includes(temperature)) throw new Error('지역과 온도대를 선택해 주세요.');
  const notification_email = typeof input.notification_email === 'string' ? input.notification_email.trim() : '';

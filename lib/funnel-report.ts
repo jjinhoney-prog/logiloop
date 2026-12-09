@@ -6,7 +6,7 @@ export function parseFunnelLog(line: string): EventRow | null {
   try {
     let value = JSON.parse(line);
     if (typeof value.message === 'string') value = JSON.parse(value.message);
-    if (value?.type !== 'logiloop_funnel' || value.version !== funnelVersion || value.environment !== 'production' || !validVisitId(value.visitId) || !Number.isFinite(Date.parse(value.at)) || ![...funnelClientEvents, 'request_submitted'].includes(value.event)) return null;
+    if (value?.type !== 'logiloop_funnel' || value.version !== funnelVersion || value.environment !== 'production' || !validVisitId(value.visitId) || !Number.isFinite(Date.parse(value.at)) || ![...funnelClientEvents, 'request_submitted', 'question_submitted', 'answer_submitted'].includes(value.event)) return null;
     return value;
   } catch {
     return null;
@@ -28,5 +28,7 @@ export function summarizeFunnel(rows: EventRow[], from = -Infinity, to = Infinit
   const requestStarts = count('request_started');
   const submissions = count('request_submitted');
   const rate = (value: number) => homeVisits ? Math.round(value / homeVisits * 10000) / 100 : null;
-  return { version: funnelVersion, homeVisits, requestClicks, requestStarts, submissions, clickRatePercent: rate(requestClicks), submissionRatePercent: rate(submissions) };
+  const communityCount = (event: string) => new Set(rows.filter(row => row.event === event && Date.parse(row.at) >= from && Date.parse(row.at) < to).map(row => row.visitId)).size;
+  const community = { visits: communityCount('community_visit'), questionStarts: communityCount('question_started'), questionsSubmitted: communityCount('question_submitted'), answersSubmitted: communityCount('answer_submitted'), quoteClicks: communityCount('community_quote_click') };
+  return { community, version: funnelVersion, homeVisits, requestClicks, requestStarts, submissions, clickRatePercent: rate(requestClicks), submissionRatePercent: rate(submissions) };
 }

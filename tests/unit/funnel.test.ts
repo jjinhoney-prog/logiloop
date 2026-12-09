@@ -44,3 +44,13 @@ describe('funnel report', () => {
     expect(parseFunnelLog('server noise')).toBeNull();
   });
 });
+
+test('community report keeps home counts intact and deduplicates its own events', () => {
+ const names = ['community_visit', 'question_started', 'question_submitted', 'answer_submitted', 'community_quote_click'];
+ const rows = names.flatMap(name => [entry(name, second), entry(name, second)]);
+ for (const row of rows) expect(parseFunnelLog(JSON.stringify(row))).not.toBeNull();
+ expect(summarizeFunnel([entry('home_visit'), ...rows])).toMatchObject({ homeVisits: 1, submissions: 0, community: { visits: 1, questionStarts: 1, questionsSubmitted: 1, answersSubmitted: 1, quoteClicks: 1 } });
+});
+test.each(['question_submitted', 'answer_submitted'])('client cannot forge %s', async event => {
+ expect((await POST(new Request('http://localhost/api/funnel', { method: 'POST', body: JSON.stringify(entry(event)) }))).status).toBe(400);
+});

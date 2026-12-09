@@ -6,6 +6,7 @@ create table if not exists public.community_posts (
  title text not null check (char_length(title) between 1 and 120),
  content text not null check (char_length(content) between 1 and 5000),
  industry text not null, region text not null, volume text not null, temperature text not null,
+ access_hash text unique,
  notification_email text not null default '', revision uuid not null,
  created_at timestamptz not null default now(), published_at timestamptz, expires_at timestamptz
 );

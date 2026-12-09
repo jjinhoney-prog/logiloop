@@ -12,7 +12,7 @@ test('honeypot and foreign origin do not store or notify', async () => {
  expect(mocks.create).not.toHaveBeenCalled(); expect(mocks.send).not.toHaveBeenCalled();
 });
 test('notification is skipped without a key and uses only internal recipients with a key', async () => {
- mocks.create.mockResolvedValue('test-id');
+ mocks.create.mockResolvedValue({ id: 'test-id', token: 'a'.repeat(64) });
  expect((await POST(request({ notification_email: 'shipper@example.test' }))).status).toBe(200); expect(mocks.send).not.toHaveBeenCalled();
  vi.stubEnv('RESEND_API_KEY', 'test-key'); vi.stubEnv('INQUIRY_TO_EMAIL', 'internal@example.test'); mocks.send.mockRejectedValue(new Error('mail failed'));
  const response = await POST(request({ notification_email: 'shipper@example.test' })); expect(response.status).toBe(200);

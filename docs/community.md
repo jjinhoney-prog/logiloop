@@ -13,7 +13,7 @@
 
 `community_posts`: question / shipper·operator / pending → published·rejected·archived. 운영팀 질문도 pending으로 작성한 뒤 승인합니다. `community_answers`: 질문·업체 접수·공개 매물 FK / pending → published·rejected. 답변 내리기는 rejected를 사용합니다. 모든 관리자 변경은 권한 검사 후 revision 비교 및 조건부 갱신으로 충돌을 차단합니다. 공개 질문·공개 업체가 사라지면 관련 답변도 공개 조회에서 제외됩니다.
 
-공개 조회는 필드 허용 목록을 사용하고 반환 객체도 다시 구성합니다. 이메일은 서버 DB에만 저장하며 관리자 클라이언트 props에도 전달하지 않습니다. 제목·본문의 개인정보는 승인 전에 관리자가 삭제합니다. 토큰은 기존 fragment 방식으로 읽고 POST 본문에만 넣습니다. 전용 화면·API는 no-referrer이며 응답은 no-store입니다. 질문 알림은 기존 Resend 내부 수신 주소만 사용하며 키가 없으면 생략하고 발송 실패가 접수를 취소하지 않습니다. 화주·업체 메일은 보내지 않습니다.
+공개 조회는 필드 허용 목록을 사용하고 반환 객체도 다시 구성합니다. 이메일은 서버 DB에만 저장하며 관리자 클라이언트 props에도 전달하지 않습니다. 질문 제목·본문의 연락처 형태는 접수 단계에서 서버·화면 모두 차단하며, 남은 개인정보는 승인 전에 관리자가 검수합니다. 토큰은 기존 fragment 방식으로 읽고 POST 본문에만 넣습니다. 전용 화면·API는 no-referrer이며 응답은 no-store입니다. 질문 알림은 기존 Resend 내부 수신 주소만 사용하며 키가 없으면 생략하고 발송 실패가 접수를 취소하지 않습니다. 화주·업체 메일은 보내지 않습니다.
 
 ## SQL 적용 방법
 
@@ -30,7 +30,7 @@
 
 ## 2차로 남긴 것
 
-업체 소식·만료 처리, 회원 계정, 댓글·좋아요·쪽지, 외부 알림, 관계사 분류, 비용 비교 연결, 홈 수정, 측정 이벤트는 포함하지 않습니다. 승인 담당자의 개인정보·광고 검수는 자동화하지 않습니다.
+업체 소식·만료 처리, 회원 계정, 댓글·좋아요·쪽지, 외부 알림, 관계사 분류, 비용 비교 연결, 홈 수정은 포함하지 않습니다. 측정 이벤트는 아래 3차 보완에서 추가했습니다. 승인 담당자의 개인정보·광고 검수는 자동화하지 않습니다.
 
 ## 작업 보고
 
@@ -133,3 +133,141 @@ RESULT: 부분성공 — 폼 보완과 check는 완료했으나 Git 쓰기 차�
 RESULT: 성공 — 폼 라벨 분리와 전체 문구 대조를 완료했고 npm run check가 통과했습니다.
 
 Obsidian 기록: 기존 `11 Orca/logiloop/Codex 수동 작업 기록.md`에 추가하려고 작업 폴더 밖 쓰기 승인을 요청했으나 승인 시스템이 `Rejected("approval request failed")`로 거절했습니다. 볼트에는 저장하지 못했으며 작업 기록은 이 문서에 보존했습니다.
+
+
+## 3차 보완 — 시범 운영 준비 (2026-12-09)
+
+요청: TK-20261209-900dddaa52274373a5820f2fd664f94f. orca·git 명령, 커밋, 배포, 운영 DB 적용, 새 메일·메시지 생성은 하지 않았습니다. 기존 내부 접수 알림 경로는 유지하고 화주 알림은 추가하지 않았습니다.
+
+### 1. 내 질문 확인 주소
+
+접수 성공 응답에서만 32바이트 난수 토큰을 반환합니다. `011_community.sql`의 `access_hash`에는 SHA-256 해시만 저장합니다. 접수 화면에 확인 주소·복사 버튼·“이 주소를 저장해 두세요. 다시 보여 드리지 않습니다.”를 표시합니다.
+
+주소는 `/community/mine#토큰`입니다. 쿼리 문자열 대신 fragment를 사용하여 HTTP 접근 로그와 Referer에 토큰이 들어가지 않게 했습니다. 클라이언트에서 읽은 토큰은 `/api/community/mine` POST 본문에만 넣으며, 앱 로그·측정 이벤트에는 넣지 않습니다. 페이지와 API에 `Referrer-Policy: no-referrer`, API에 `Cache-Control: no-store`, 페이지에 noindex/nofollow와 X-Robots-Tag를 설정했습니다. 사이트맵에는 추가하지 않습니다. 인프라에서 POST 본문 수집을 별도로 켜지 않는 운영 원칙도 필요합니다.
+
+확인 화면은 검토 중·게시됨·반려됨과 공개 승인된 답변만 표시합니다. 내려진 질문(archived)은 반려됨으로 표시하고 공개 답변도 숨깁니다. 잘못된 토큰은 일반 오류만 반환합니다. 토큰 재발급·이메일 발송은 이번 범위가 아닙니다.
+
+### 2. 질문 연락처 차단
+
+`lib/community.ts`의 동일 검증을 질문 서버 저장과 화면 제출에서 호출합니다. 휴대전화·지역번호·인터넷 전화, 공백/점/하이픈, 이메일, 사업자등록번호(구분자 없는 10자리 포함), 전각 문자를 검사합니다. 이름·우회 표현 전체를 탐지하는 검수 도구는 아니므로 게시 전 운영팀 검수는 유지합니다.
+
+거부 문구: “연락처는 적지 말아 주세요. 답변은 이 화면과 확인 주소로 보실 수 있습니다.”
+
+**업체 답변에는 이 차단을 적용하지 않습니다. 업체 연락처는 공개 가능한 정보이며, 질문자의 개인정보 노출 방지와 목적이 다르기 때문입니다.** 답변 승인 절차는 유지합니다.
+
+차단 사례 16개(각 사례 제목·내용 양쪽 검사), 허용 사례 14개: 면적 1,200평, 팔레트 300개, 2026-12-09, 영하 18도 등을 포함합니다.
+
+### 3·5. 견적 연결과 지역 필터
+
+게시판은 하나이며 목록 필터는 전체·강서/신항·김해·양산·창원/진해·부산 도심·그 밖의 지역입니다. 기존 저장값도 아래와 같이 분류합니다. 진해는 창원/진해에 포함합니다. 부산신항·웅동 등 경계 지역은 주소로 자동 재분류하지 않고 질문자가 고른 권역을 따릅니다. 울산·경남 기타는 그 밖의 지역입니다.
+
+| 문답 입력값(기존 값 포함) | 목록 필터 | 견적 region | 견적 regionDetail |
+| --- | --- | --- | --- |
+| 강서/신항, 부산 강서구 | 강서/신항 | 부산 | 원래 선택값 |
+| 김해 | 김해 | 경남 | 김해 |
+| 양산 | 양산 | 경남 | 양산 |
+| 창원/진해, 창원, 진해 | 창원/진해 | 경남 | 원래 선택값 |
+| 부산 도심, 부산 | 부산 도심 | 부산 | 원래 선택값 |
+| 울산 | 그 밖의 지역 | 울산 | 울산 |
+| 경남 | 그 밖의 지역 | 경남 | 경남 |
+| 그 밖의 지역, 기타, 미정 | 그 밖의 지역 | 아직 모름 | 원래 선택값 |
+
+온도는 상온·냉장·냉동 그대로, 복합 → `복수 온도대 · 별도 확인`, 미정 → `아직 모름`으로 전달합니다. 모든 문답 지역×온도 조합을 `parseRequestContext`에 통과시키는 단위 테스트가 있습니다. 광역 지역을 특정할 수 없는 “그 밖의 지역”은 의도적으로 아직 모름으로 전달하고 원래 값을 상세 지역에 보존합니다.
+
+링크에 `source=community&post=<id>&answer=<id>`를 넣습니다. 폼은 공개 답변·질문·대상 업체의 연결을 서버에서 확인해 “물류 문답 답변에서 옴: 업체명·질문 id”를 메모에 채웁니다. 접수 API에서도 같은 연결을 재검증해, 사용자가 메모를 수정해도 출처가 저장되도록 했습니다. 기존 관리자 견적 화면의 요청서 추가 요청/operations에 메모가 보입니다. E2E에 대상 업체 표시, 경남·냉장 체크, 김해 상세 지역, 출처 메모를 검증하도록 추가했습니다.
+
+### 4. 측정
+
+기존 `lib/funnel.ts` 허용 목록·구조화 로그 방식을 확장했습니다. `community_visit`, `question_started`, `community_quote_click`은 클라이언트 이벤트이며 `question_submitted`, `answer_submitted`는 실제 저장 성공 뒤 서버에서 기록합니다. 클라이언트 측 접수 성공 위조 이벤트는 거부합니다. 토큰·질문 내용·이메일·전체 URL은 로그에 넣지 않습니다. DNT/GPC·저장소 차단 시 측정을 생략합니다.
+
+문답은 별도 30분 방문 ID를 사용하므로 홈 방문 분모에 섞이지 않습니다. `scripts/report-funnel.mts`가 사용하는 집계 함수에 `community: { visits, questionStarts, questionsSubmitted, answersSubmitted, quoteClicks }`를 추가했습니다. 문답은 지정 기간 안의 이벤트별 고유 방문 수(같은 방문의 재시도·반복 접수는 1), 기존 홈은 기존 방문 코호트 계산을 유지합니다.
+
+## 기존 실패 분류
+
+이번 조사에서 실제 읽은 이전 실행 로그:
+- `/private/tmp/claude-501/s/837972565014/scratchpad/base-e2e.log` (12 failed / 99 passed / 3 skipped)
+- `/private/tmp/claude-501/s/837972565014/scratchpad/base-admin.log` (6 failed / 24 passed)
+
+이전 기준 커밋이 1ae5dae라는 정보는 요청에서 제공받았습니다. 이번에는 git으로 기준 커밋을 확인하거나 전환하지 않았습니다. 아래 실패 메시지는 위 로그에서 가져왔으며 현재 테스트·구현을 읽어 분류했습니다. 기존 화면·테스트는 수정하지 않았습니다.
+
+분류는 요청한 두 범주로 작성합니다. **환경 2건 / 실제 동작 결함 의심 16건**. 두 번째 범주는 제품 결함 확정이 아니라 테스트 선택자·기대값이 현재 구현과 다른 경우를 포함합니다. 브라우저·키 부재로 18건 모두를 환경 문제로 돌리지 않았습니다.
+
+| 실행 | 파일:줄 | 테스트 이름 | 실패 메시지 첫 줄 | 분류 및 근거 |
+| --- | --- | --- | --- | --- |
+| desktop | `tests/e2e/catalog-compare.spec.ts:29` | catalog filters › search is case-insensitive and clearable; area sort orders largest first | `Error: expect(locator).toHaveCount(expected) failed` | 실제 동작 결함 의심 — B2B 검색 후 `.catalog-card` 1개 기대/0개. 현재 업체는 PartnerRow와 CSS module로 렌더링하여 기존 선택자 불일치 가능성이 큼. 키 오류가 아님. |
+| desktop | `tests/e2e/catalog-compare.spec.ts:100` | location · access › renders distances from /api/distance (mocked) and partner pages use their own title and accent | `Error: expect(locator).toBeVisible() failed` | 실제 동작 결함 의심 — mock 거리 검증 이후 `.detail-banner-partner`가 없음. 상세 화면 마크업/테스트 기대 불일치이며 외부 거리 API 실패가 아님. |
+| desktop | `tests/e2e/catalog-compare.spec.ts:133` | routing › security headers and noindex are preserved | `Error: expect(locator).toHaveAttribute(expected) failed` | 실제 동작 결함 의심 — noindex/nofollow 기대에 index/follow 반환. app/layout.tsx가 공개 색인을 명시하므로 정책 변경과 오래된 테스트 기대값 대조 필요. |
+| desktop | `tests/e2e/landing-flow.spec.ts:29` | catalog filters and partner services survive the request handoff | `Error: expect(locator).toHaveCount(expected) failed` | 실제 동작 결함 의심 — 피킹 선택 후 `.catalog-card` 1개 기대/0개. PartnerRow 전환에 따른 선택자 불일치 가능성. 실제 필터 오류인지는 외부 재실행 필요. |
+| desktop | `tests/e2e/lease-review.spec.ts:3` | rent review starts from home and passes current lease conditions for review | `Error: locator.click: Test timeout of 30000ms exceeded.` | 실제 동작 결함 의심 — 홈의 “지금 내는 창고 임차료 검토” 링크를 찾지 못함. 홈 개편으로 진입 링크/문구가 달라진 것으로 의심, 네트워크 단계 이전 실패. |
+| desktop | `tests/e2e/shell-a11y.spec.ts:45` | accessibility (axe) › no serious violations on /partners | `Error: expect(received).toEqual(expected) // deep equality` | 실제 동작 결함 의심 — axe `aria-prohibited-attr: 1`. 업체 목록에 role 없는 div의 aria-label이 있어 접근성 결함 의심. 외부 서비스 없음과 무관. |
+| mobile | `tests/e2e/catalog-compare.spec.ts:29` | catalog filters › search is case-insensitive and clearable; area sort orders largest first | `Error: expect(locator).toHaveCount(expected) failed` | 실제 동작 결함 의심 — B2B 검색 후 `.catalog-card` 1개 기대/0개. 현재 업체는 PartnerRow와 CSS module로 렌더링하여 기존 선택자 불일치 가능성이 큼. 키 오류가 아님. |
+| mobile | `tests/e2e/catalog-compare.spec.ts:100` | location · access › renders distances from /api/distance (mocked) and partner pages use their own title and accent | `Error: expect(locator).toBeVisible() failed` | 실제 동작 결함 의심 — mock 거리 검증 이후 `.detail-banner-partner`가 없음. 상세 화면 마크업/테스트 기대 불일치이며 외부 거리 API 실패가 아님. |
+| mobile | `tests/e2e/catalog-compare.spec.ts:133` | routing › security headers and noindex are preserved | `Error: expect(locator).toHaveAttribute(expected) failed` | 실제 동작 결함 의심 — noindex/nofollow 기대에 index/follow 반환. app/layout.tsx가 공개 색인을 명시하므로 정책 변경과 오래된 테스트 기대값 대조 필요. |
+| mobile | `tests/e2e/landing-flow.spec.ts:29` | catalog filters and partner services survive the request handoff | `Error: expect(locator).toHaveCount(expected) failed` | 실제 동작 결함 의심 — 피킹 선택 후 `.catalog-card` 1개 기대/0개. PartnerRow 전환에 따른 선택자 불일치 가능성. 실제 필터 오류인지는 외부 재실행 필요. |
+| mobile | `tests/e2e/lease-review.spec.ts:3` | rent review starts from home and passes current lease conditions for review | `Error: locator.click: Test timeout of 30000ms exceeded.` | 실제 동작 결함 의심 — 홈의 “지금 내는 창고 임차료 검토” 링크를 찾지 못함. 홈 개편으로 진입 링크/문구가 달라진 것으로 의심, 네트워크 단계 이전 실패. |
+| mobile | `tests/e2e/shell-a11y.spec.ts:45` | accessibility (axe) › no serious violations on /partners | `Error: expect(received).toEqual(expected) // deep equality` | 실제 동작 결함 의심 — axe `aria-prohibited-attr: 1`. 업체 목록에 role 없는 div의 aria-label이 있어 접근성 결함 의심. 외부 서비스 없음과 무관. |
+| desktop | `tests/admin-e2e/modusign.spec.ts:3` | manual external status persists without native signatures or sending | `Error: apiRequestContext.post: connect ECONNREFUSED 127.0.0.1:3507` | 환경 탓 — 테스트 기본 mock DB 주소는 3507이나 관리자 설정은 3303 서버를 실행. 로컬 연결 거부로 시작조차 못함. 실제 모두싸인 키 부재가 원인은 아님. |
+| desktop | `tests/admin-e2e/partners.spec.ts:5` | register → supplement two centers → admin review → rotate access, without public listing | `Error: expect(locator).toContainText(expected) failed` | 실제 동작 결함 의심 — `.data-table .status-tag`가 등록 준비 완료/미공개 2개에 일치하여 strict mode 실패. 저장 성공 문구 확인 후 실패하므로 테스트 선택자 결함 의심. |
+| desktop | `tests/admin-e2e/proxy-quote.spec.ts:7` | late partner quote in its own format → admin standard entry → shipper report without the original | `Error: expect(locator).toBeVisible() failed` | 실제 동작 결함 의심 — “기한 3일 경과”를 찾지 못함. 테스트는 UTC 날짜로 3일 전을 만들고 앱은 KST 일수 계산(오전 0~9시 차이 가능). 날짜 경계/실제 카드 조회 재현 필요. |
+| mobile | `tests/admin-e2e/modusign.spec.ts:3` | manual external status persists without native signatures or sending | `Error: apiRequestContext.post: connect ECONNREFUSED 127.0.0.1:3507` | 환경 탓 — 테스트 기본 mock DB 주소는 3507이나 관리자 설정은 3303 서버를 실행. 로컬 연결 거부로 시작조차 못함. 실제 모두싸인 키 부재가 원인은 아님. |
+| mobile | `tests/admin-e2e/partners.spec.ts:5` | register → supplement two centers → admin review → rotate access, without public listing | `Error: expect(locator).toContainText(expected) failed` | 실제 동작 결함 의심 — `.data-table .status-tag`가 등록 준비 완료/미공개 2개에 일치하여 strict mode 실패. 저장 성공 문구 확인 후 실패하므로 테스트 선택자 결함 의심. |
+| mobile | `tests/admin-e2e/proxy-quote.spec.ts:7` | late partner quote in its own format → admin standard entry → shipper report without the original | `Error: expect(locator).toBeVisible() failed` | 실제 동작 결함 의심 — “기한 3일 경과”를 찾지 못함. 테스트는 UTC 날짜로 3일 전을 만들고 앱은 KST 일수 계산(오전 0~9시 차이 가능). 날짜 경계/실제 카드 조회 재현 필요. |
+
+### 이번 E2E 실행 제한
+
+문답 E2E 실행을 시도했으나 테스트 DB 시작 단계에서 `Error: listen EPERM: operation not permitted 127.0.0.1:3303`으로 종료 코드 1. 테스트 본문은 실행되지 않았습니다. 샌드박스 밖 재실행 요청은 승인 시스템의 `Rejected("approval request failed")`로 거절되었습니다. 로그: `/private/tmp/community-rework-3-e2e.log`. 위 18건은 이번 재현 결과가 아닌 이전 로그와 코드 대조 결과입니다. 똑똑키가 밖에서 문답 E2E와 전체 E2E를 실행해야 합니다.
+
+### 최종 검증·인계
+
+| 항목 | 완료 여부 |
+| --- | --- |
+| 1. 내 질문 확인 주소 | 구현 완료: 해시 저장·복사·상태·승인 답변·비공개 정책 |
+| 2. 연락처 자동 차단 | 완료: 차단 16개/허용 14개 테스트 통과 |
+| 3. 견적 연결 | 구현 완료: 허용 값 대응·출처 저장·E2E 추가 |
+| 4. 이벤트 | 완료: 5종·기존 홈 유지·보고 CLI 확인 |
+| 5. 지역 필터 | 완료: 6개 권역+전체·경계 지역 정책 기록 |
+| 6. 기존 실패 조사 | 완료: 18행 표, 환경 2건/결함 의심 16건; 수정 없음 |
+
+- 최종 `npm run check`: 종료 코드 **0**, lint·typecheck·36파일/249개 단위 테스트·production build 통과. 로그: `/private/tmp/community-rework-3-check.log`.
+- `node --experimental-strip-types scripts/report-funnel.mts /private/tmp/community-funnel-fixture.jsonl`: 종료 코드 0. 문답 5항목 각각 1, 홈 방문 1·견적 접수 0으로 기존 구조와 추가 구조를 함께 출력.
+- 복합 온도대 허용 문자열에 포함된 “ · ”가 기존 다중 선택 컴포넌트에서 분리되던 부분도 보완했습니다. 복합 온도대 체크 유지 E2E를 추가했습니다.
+- 브라우저 E2E 실행·검수는 포트 권한 차단으로 미완료입니다. 다음 단계는 똑똑키의 샌드박스 밖 E2E, 커밋 및 별도 승인 후 SQL 적용입니다.
+
+### 이번에 고친·새 파일 목록
+
+신규 6개:
+- `app/api/community/mine/route.ts`
+- `app/community/mine/page.tsx`
+- `app/community/layout.tsx`
+- `components/community/my-question.tsx`
+- `components/community/analytics.tsx`
+- `tests/unit/community-contact.test.ts`
+
+수정 23개:
+- `lib/community.ts`
+- `lib/community-store.ts`
+- `lib/funnel.ts`
+- `lib/funnel-client.ts`
+- `lib/funnel-report.ts`
+- `app/api/community/route.ts`
+- `app/api/community/answer/route.ts`
+- `app/api/inquiry/route.ts`
+- `app/community/page.tsx`
+- `app/community/[id]/page.tsx`
+- `app/quote/request/page.tsx`
+- `components/community/question-form.tsx`
+- `components/community/partner-answers.tsx`
+- `components/quotes/shipper-request.tsx`
+- `next.config.ts`
+- `supabase/011_community.sql`
+- `tests/unit/community-flow.test.ts`
+- `tests/unit/community-route.test.ts`
+- `tests/unit/funnel.test.ts`
+- `tests/unit/inquiry-route.test.ts`
+- `tests/unit/listing-seo.test.ts`
+- `tests/admin-e2e/community.spec.ts`
+- `docs/community.md`
+
+Obsidian 기록: 기존 수동 기록에 추가할 내용을 준비했으나 작업 폴더 밖 쓰기 승인이 `Rejected("approval request failed")`로 거절되어 볼트에는 저장하지 못했습니다. 본 문서에 작업 결과를 보존했습니다.
+
+RESULT: 부분성공 — 1~6 구현·조사와 check는 완료했으나 권한 차단으로 브라우저 E2E는 미검증입니다.
