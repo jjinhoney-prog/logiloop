@@ -1601,3 +1601,9 @@ body:has(.partner-catalog),body:has(.partner-detail){background:#fff;}
 .community-form input, .community-form textarea, .community-form select, .community-filters select { font: inherit; color: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 0; width: 100%; }
 .community-card { border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin: 20px 0; }
 .community-content { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; margin: 24px 0; }
+.community-tabs a { padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 700; font-size: 14px; }
+.community-tabs a:hover { background: #f6f6f6; }
+.community-tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.community-card h2 { font-size: 18px; margin: 0 0 8px; }
+.community-card > p { color: var(--muted, #666); margin: 4px 0; font-size: 14px; }
+.community-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fff6d6; color: var(--ink) !important; font-size: 12px !important; font-weight: 700; }

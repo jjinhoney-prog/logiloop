@@ -16,7 +16,7 @@ export default async function Page(props: PageProps<'/community/[id]'>) {
  const answers = (await publicAnswers()).filter(a => a.post_id === id);
  const context = communityRequestContext(post.region, post.temperature);
  return <div className="page"><PageHeading eyebrow="물류 문답" title={post.title} />
- {post.author === 'operator' && <p>로지루프 운영팀이 상담에서 자주 받은 질문</p>}
+ {post.author === 'operator' && <p className="community-badge">로지루프 운영팀이 상담에서 자주 받은 질문</p>}
  <p>{post.industry} · {post.region} · {post.volume} · {post.temperature}</p><p className="community-content">{post.content}</p>
  <SectionTitle title={`답변 ${answers.length}건`} />
  {answers.map(a => <article id={`answer-${a.id}`} className="community-card" key={a.id}><h3><Link href={`/partners/${a.listing_id}`}>{a.company}</Link></h3><p className="community-content">{a.content}</p><CommunityQuoteLink href={`/quote/request?${new URLSearchParams({ target: a.listing_id, ...context, source: 'community', post: post.id, answer: a.id })}`} /></article>)}

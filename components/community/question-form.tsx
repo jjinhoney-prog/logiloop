@@ -21,7 +21,7 @@ export default function QuestionForm({ submit }: { submit?: (input: Record<strin
  <div className="community-field"><label htmlFor={`${formId}-temperature`}>온도대</label><select id={`${formId}-temperature`} name="temperature">{communityTemperatures.map(x => <option key={x}>{x}</option>)}</select></div>
  {!submit && <div className="community-field"><label htmlFor={emailId}>답변 알림 이메일 (선택)</label><input id={emailId} name="notification_email" type="email" maxLength={254} aria-describedby={`${emailId}-help`} /><small id={`${emailId}-help`}>비공개로 보관합니다. 이번 단계에서는 알림 메일을 보내지 않습니다.</small></div>}
  <div hidden><div className="community-field"><label htmlFor={`${formId}-website`}>웹사이트</label><input id={`${formId}-website`} name="website" tabIndex={-1} autoComplete="off" /></div></div>
- <button className="button" disabled={busy}>{busy ? '접수 중입니다' : '질문 접수'}</button><p role="status">{message}</p>
+ <button className="button button-yellow" disabled={busy}>{busy ? '접수 중입니다' : '질문 접수'}</button><p role="status">{message}</p>
  {address && <section><label htmlFor={`${formId}-address`}>내 질문 확인 주소</label><input id={`${formId}-address`} readOnly value={address} /><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(address); setMessage('확인 주소를 복사했습니다.'); } catch { setMessage('주소를 선택해 직접 복사해 주세요.'); } }}>주소 복사</button><p>이 주소를 저장해 두세요. 다시 보여 드리지 않습니다.</p><a href={address} referrerPolicy="no-referrer">내 질문 확인</a></section>}
  </form>;
 }

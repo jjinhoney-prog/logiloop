@@ -14,7 +14,7 @@ export default function CommunityAdmin({ posts, answers }: { posts: Row[]; answe
  <p>상태: {row.state}</p>{row.post_id && <p>질문: {posts.find(p => p.id === row.post_id)?.title ?? row.post_id} · 업체: {row.listing_id}</p>}
  {type === 'post' && <div className="community-field"><label htmlFor={`${formId}-${type}-${row.id}-title`}>제목</label><input id={`${formId}-${type}-${row.id}-title`} aria-describedby={`${formId}-guidance`} name="title" defaultValue={row.title} required maxLength={120} /></div>}
  <div className="community-field"><label htmlFor={`${formId}-${type}-${row.id}-content`}>본문</label><textarea id={`${formId}-${type}-${row.id}-content`} aria-describedby={`${formId}-guidance`} name="content" defaultValue={row.content} required maxLength={5000} rows={5} /></div>
- <div className="community-tabs"><button className="button" value="published" disabled={busy}>수정 후 승인</button><button className="button button-outline" value="rejected" disabled={busy}>반려</button>{type === 'post' && <button className="button button-outline" value="archived" disabled={busy}>내리기</button>}</div>
+ <div className="community-tabs"><button className="button button-yellow" value="published" disabled={busy}>수정 후 승인</button><button className="button button-outline" value="rejected" disabled={busy}>반려</button>{type === 'post' && <button className="button button-outline" value="archived" disabled={busy}>내리기</button>}</div>
  </form>)}</section>)}
  </div>;
 }

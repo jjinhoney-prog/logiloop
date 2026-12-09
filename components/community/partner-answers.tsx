@@ -10,6 +10,6 @@ export default function PartnerAnswers({ credentials }: { credentials: { id: num
  {posts.length > 0 && <form className="community-form" onSubmit={async e => { e.preventDefault(); const form = e.currentTarget; setBusy(true); try { await send(Object.fromEntries(new FormData(form))); form.reset(); setMessage('답변이 접수되었습니다. 운영팀 확인 후 게시됩니다.'); } catch (error) { setMessage((error as Error).message); } finally { setBusy(false); } }}>
  <div className="community-field"><label htmlFor={`${formId}-question`}>질문</label><select id={`${formId}-question`} name="post_id" aria-describedby={`${formId}-questions`}>{posts.map(p => <option value={p.id} key={p.id}>{p.title}</option>)}</select></div>
  <details id={`${formId}-questions`}><summary>질문 내용 확인</summary>{posts.map(p => <article key={p.id}><h3>{p.title}</h3><p className="community-content">{p.content}</p></article>)}</details>
- <div className="community-field"><label htmlFor={`${formId}-answer`}>답변</label><textarea id={`${formId}-answer`} required name="content" maxLength={5000} rows={6} /></div><button className="button" disabled={busy}>답변 접수</button></form>}
+ <div className="community-field"><label htmlFor={`${formId}-answer`}>답변</label><textarea id={`${formId}-answer`} required name="content" maxLength={5000} rows={6} /></div><button className="button button-yellow" disabled={busy}>답변 접수</button></form>}
  <p role="status">{message}</p></section>;
 }
