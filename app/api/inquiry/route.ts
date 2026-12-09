@@ -85,7 +85,7 @@ export async function POST(request: Request) {
   if (origin && typeof origin === 'object' && !value.partnership) {
     try {
       const { post, answer } = origin as Record<string, unknown>;
-      const matched = (await publicAnswers()).find(a => a.id === answer && a.post_id === post && value.targetIds.includes(a.listing_id));
+      const matched = (await publicAnswers()).find(a => a.id === answer && a.post_id === post && a.author !== 'operator' && a.listing_id !== null && value.targetIds.includes(a.listing_id));
       if (matched) {
         const provenance = `물류 문답 답변에서 옴: ${matched.company}·질문 ${matched.post_id}`;
         if (!value.data.note.includes(provenance)) value.data.note = `${value.data.note}\n${provenance}`.trim();

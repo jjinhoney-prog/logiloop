@@ -21,7 +21,7 @@ export function visiblePartnerPost(row: { state: string; published_at: string | 
  return row.state === 'published' && !!row.published_at && Date.parse(row.published_at) <= now && !!row.expires_at && Date.parse(row.expires_at) > now;
 }
 export function responseMetrics(posts: PublicPost[], answers: PublicAnswer[], listingId: string) {
- const own = answers.filter(a => a.listing_id === listingId);
+ const own = answers.filter(a => a.author !== 'operator' && a.listing_id === listingId);
  const durations = posts.flatMap(p => {
   const start = Date.parse(p.published_at ?? '');
   const times = own.filter(a => a.post_id === p.id).map(a => Date.parse(a.published_at ?? '')).filter(t => Number.isFinite(t) && t >= start);
