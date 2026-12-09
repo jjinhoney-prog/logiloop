@@ -20,7 +20,7 @@ export default async function Page(props: PageProps<'/community/[id]'>) {
  const [posts, allAnswers, partners] = await Promise.all([publicPosts(), publicAnswers(), networkPartners()]);
  const post = posts.find(p => p.id === id); if (!post) notFound();
  const answers = allAnswers.filter(a => a.post_id === id);
- const matches = partners.filter(p => partnerRegions(p).includes(communityRegionGroup(post.region)) && (post.temperature === '미정' || (post.temperature === '복합' ? p.temperature.includes('복합') || ['상온','냉장','냉동'].filter(t=>p.temperature.includes(t)).length > 1 : p.temperature.includes(post.temperature)))).slice(0,3);
+ const matches = partners.filter(p => partnerRegions(p).includes(communityRegionGroup(post.region)) && (post.temperature === '미정' || p.temperature.includes('복수') || (post.temperature === '복합' ? p.temperature.includes('복합') || ['상온','냉장','냉동'].filter(t=>p.temperature.includes(t)).length > 1 : p.temperature.includes(post.temperature)))).slice(0,3);
  const context = communityRequestContext(post.region, post.temperature);
  return <div className="page"><Link href="/community">← 문답 목록</Link><PageHeading eyebrow="" title={post.title} />
  {post.author === 'operator' && <p className="community-badge">로지루프 운영팀이 상담에서 자주 받은 질문</p>}
