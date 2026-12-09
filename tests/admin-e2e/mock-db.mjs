@@ -25,12 +25,17 @@ createServer(async (req, res) => {
   const extra = extraTables[url.pathname.replace('/rest/v1/','')];
   if(extra){
     let body='';if(req.method!=='GET'){for await(const chunk of req)body+=chunk;}const input=body?JSON.parse(body):{};
+    if(url.pathname.endsWith('/community_posts') && ['POST','PATCH'].includes(req.method)) {
+      const valid = row => ['question','insight'].includes(row.kind) && (!row.related_listing_id || rows.some(p=>p.id===row.related_listing_id)) && (row.kind !== 'insight' || (row.author==='operator' && row.content?.length>=300 && row.content.length<=3000 && (row.summary??'').length<=120 && ['시장 인사이트','네트워크 소식','실무 팁'].includes(row.insight_type) && Array.isArray(row.sources) && row.sources.length>0));
+      const candidates = req.method==='POST' ? [input] : extra.filter(row=>[...url.searchParams].every(([k,v])=>!v.startsWith('eq.') || String(row[k])===v.slice(3))).map(row=>({...row,...input}));
+      if(candidates.some(row=>!valid(row))) return json({code:'23514'},400);
+    }
     if(url.pathname.endsWith('/community_answers') && ['POST','PATCH'].includes(req.method)) {
       const valid = row => ['partner','operator'].includes(row.author) && (row.author === 'partner' ? row.inquiry_id != null && row.listing_id != null : row.listing_id == null);
       if(req.method === 'POST') { input.author ??= 'partner'; input.inquiry_id ??= null; input.listing_id ??= null; if(!valid(input)) return json({code:'23514'},400); }
       else { const matched = extra.filter(row => [...url.searchParams].every(([k,v]) => !v.startsWith('eq.') || String(row[k]) === v.slice(3))); if(matched.some(row => !valid({...row,...input}))) return json({code:'23514'},400); }
     }
-    if(req.method==='POST'){const key=url.pathname.endsWith('/community_rooms')?'region':input.id!==undefined?'id':'group_id';const existing=extra.find(x=>x[key]===input[key]);if(existing){if(req.headers.prefer?.includes('resolution=merge-duplicates')){Object.assign(existing,input);return json(null,201);}return json({code:'23505',message:'duplicate'},409);}extra.push({...(url.pathname.endsWith('/community_posts')?{tags:[],wanted_responder:''}:{}),created_at:new Date().toISOString(),updated_at:new Date().toISOString(),...input});return json(null,201);}
+    if(req.method==='POST'){const key=url.pathname.endsWith('/community_rooms')?'region':input.id!==undefined?'id':'group_id';const existing=extra.find(x=>x[key]===input[key]);if(existing){if(req.headers.prefer?.includes('resolution=merge-duplicates')){Object.assign(existing,input);return json(null,201);}return json({code:'23505',message:'duplicate'},409);}extra.push({...(url.pathname.endsWith('/community_posts')?{tags:[],wanted_responder:'',summary:'',sources:[],insight_type:'',related_listing_id:null}:{}),created_at:new Date().toISOString(),updated_at:new Date().toISOString(),...input});return json(null,201);}
     const filters=[...url.searchParams].filter(([key,value])=>!['select','order','limit'].includes(key)&&value.startsWith('eq.'));
     const found=extra.filter(row=>filters.every(([key,value])=>String(row[key])===value.slice(3)));
     if(req.method==='PATCH')found.forEach(row=>Object.assign(row,input));

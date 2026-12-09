@@ -1687,3 +1687,7 @@ body:has(.partner-catalog),body:has(.partner-detail){background:#fff;}
  .community-page .community-card p{margin:6px 0}
  .community-detail .community-badge{margin:8px 0}
 }
+
+.community-insight-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.community-insight-banner { display: block; max-width: 100%; margin-bottom: 1rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.community-page .community-card, .community-detail section { min-width: 0; overflow-wrap: anywhere; }

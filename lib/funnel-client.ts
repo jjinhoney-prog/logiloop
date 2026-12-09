@@ -69,7 +69,7 @@ function communityVisit(): Visit | null {
   return current;
  } catch { return null; }
 }
-export function trackCommunityAction(event: 'community_visit' | 'question_started' | 'community_quote_click' | 'network_visit' | 'share_click' | 'save_click' | 'kakao_room_click') {
+export function trackCommunityAction(event: 'insight_view' | 'insight_quote_click' | 'community_visit' | 'question_started' | 'community_quote_click' | 'network_visit' | 'share_click' | 'save_click' | 'kakao_room_click') {
  const current = communityVisit();
  if (current && event !== 'community_visit') void send(event, current, event === 'community_quote_click' ? 'navigation' : 'form');
 }

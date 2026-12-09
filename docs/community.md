@@ -429,3 +429,46 @@ RESULT: 부분성공 — 2차 기능 구현과 check(261개 테스트)는 완료
 다음 할 일: 포트·Chromium 실행 가능한 환경에서 위 기존/신규 문답 E2E를 데스크톱·모바일로 실행하고, 접힌 필터·카드 클릭/보조 버튼·0건 상세·운영팀 답변 화면을 검수합니다. SQL 운영 반영·커밋·배포는 이번 실행에 포함하지 않았습니다.
 
 RESULT: 부분성공 — 3차 구현과 check(40파일·271개 테스트)는 통과했으나 샌드박스 포트 차단 및 승인 실패로 브라우저 E2E·화면 검수·Obsidian 저장은 미완료입니다.
+
+## 4차 — 인사이트·소식 글 (2026-12-10)
+
+요청: TK-20261209-900dddaa52274373a5820f2fd664f94f. 운영팀이 출처 있는 물류 인사이트·네트워크 소식·실무 팁을 등록하는 경로를 추가했습니다. 홈(`/`)은 수정하지 않았습니다. orca·git 쓰기·외부 발송·운영 DB 적용·배포는 실행하지 않았습니다.
+
+### 구현
+
+- `supabase/014_community_insights.sql`: 트랜잭션 안에서 kind 제약을 question/insight로 교체하고 summary·sources·insight_type·related_listing_id FK를 추가합니다. 재실행 가능한 ADD COLUMN IF NOT EXISTS와 제약 교체를 사용합니다. 인사이트 작성자·본문 길이·요약 길이·종류·최소 출처 수 제약도 추가했습니다. SQL은 파일만 작성했으며 실제 PostgreSQL 실행 검증은 하지 않았습니다. mock DB에도 필드 기본값·kind·인사이트 제약·관련 업체 존재 검사를 반영했습니다.
+- `lib/community-insights.ts`: 운영팀만 허용, 본문 300~3000자, 요약 120자 이내, 지정 종류, 기존 태그 최대 3개, 이름 있는 HTTPS 출처 최소 1개. 전각 숫자를 포함해 숫자 있는 무출처 본문을 거부합니다. 모든 인사이트에 출처가 필수이므로 네트워크 소식도 관련 업체만으로 출처를 생략할 수 없습니다.
+- 관리자 폼과 CLI는 `lib/community-insight-publish.ts`의 공통 검증·저장을 사용합니다. 관련 업체가 있으면 공개된 partner인지 확인합니다. 즉시 published, author operator, published_at 현재 시각으로 저장하고 최근 30일의 같은 제목을 거부합니다. 제목 중복 검사는 조회 후 insert 방식이므로 루틴은 직렬로 실행해야 합니다. 동시에 같은 제목을 보내는 별도 프로세스 사이의 원자적 중복 차단은 포함하지 않습니다.
+- `/community?tab=insights`: CommunityNav 탭, 종류 칩·제목·2줄 요약·날짜·출처 이름 카드. 기본 질문 탭 상단에 최신 1건 한 줄 말줄임 배너를 표시합니다. 기존 community-page 및 640px 이하 탭 규칙을 유지했습니다.
+- `/community/[id]`: 인사이트는 질문 답변 영역 대신 본문·출처 목록(`rel="noopener nofollow"`)·공개 관련 업체 PartnerIdentity·견적 링크·같은 태그 질문 최대 3개를 표시합니다. 관련 업체가 비공개로 전환되면 카드와 견적 target에서 제외합니다. Article 구조화 데이터에 headline·datePublished·운영팀 author·로지루프 publisher를 넣습니다.
+- 질문 조회·답변·업체 통계와 인사이트 조회는 분리했습니다. 사이트맵은 기존 COMMUNITY_PUBLIC 스위치 아래 공개 인사이트 상세를 포함하며 내린 글은 제외합니다.
+- `/admin/community`: 제목·요약·본문·종류·태그·여러 줄 출처·관련 업체 폼을 추가했습니다. 서버 관리자 권한 검사, 제출 중 비활성화, 실패 입력 보존을 적용했습니다. 기존 moderate의 revision 검사·내리기가 인사이트에도 동작하며 재승인 시 인사이트 규칙을 다시 검사합니다. 인사이트에 운영팀 답변 폼은 표시하지 않습니다.
+- 측정: insight_view·insight_quote_click을 기존 커뮤니티 방문 식별자·개인정보 수집 제한 안에서 기록하고 집계 함수에 추가했습니다.
+- 적용 가이드: vercel-react-best-practices의 병렬 조회·서버 권한 검사·허용 필드 직렬화, 설치된 Next.js 16.3.7의 forms/page 문서.
+
+### 게시 루틴
+
+Node에서 TypeScript 제거 기능을 지원하는 버전을 사용합니다. 이 환경의 Node v26.10.0에서 import 및 인자 누락 실패 처리를 확인했습니다.
+
+```sh
+node --env-file=<env> --experimental-strip-types scripts/post-insight.mts <json파일>
+```
+
+환경 변수는 SUPABASE_URL·SUPABASE_SERVICE_ROLE_KEY입니다. JSON은 `{title,summary,content,insight_type,tags,sources:[{name,url}],related_listing_id?}` 형식이며 실제 본문은 300~3000자여야 합니다. 성공 시 `{id,url:"https://logiloop.vercel.app/community/<id>"}`를 출력합니다. 실패는 사유와 exit 1입니다. service-role 키는 서버 루틴에만 보관하며 결과·문서·클라이언트에 출력하지 않습니다. 이번 작업에서 게시 스크립트로 운영 글을 작성하지 않았습니다.
+
+### 검증
+
+| 항목 | 실제 결과 |
+| --- | --- |
+| 최종 `npm run check` | 종료 **0**. lint·typecheck·단위 **41파일 / 281개**·production build 통과. 기존 app/network/page.tsx unused import 경고 3개 유지. 로그 `/private/tmp/community-phase4-check.log` |
+| 신규 단위 | 작성자·본문/요약 경계·종류·태그·HTTPS·출처 필수·숫자 검사·출처 여러 줄 파싱·30일 중복 경계·Article·관리자 거부·공개 저장·질문 조회 분리·수정 검증·내리기·사이트맵 포함 |
+| CLI 진입 | `node --experimental-strip-types scripts/post-insight.mts`가 server-only 오류 없이 사용법 출력, 인자 누락으로 예상한 exit **1**. DB 연결·게시 없음 |
+| 신규 E2E | `tests/admin-e2e/community-insights.spec.ts`: 관리자 게시 → 배너·탭·상세·출처·업체 카드·관련 질문·Article·이벤트·사이트맵 → 내리기. desktop/mobile 가로 넘침 검사·스크린샷 포함 |
+| E2E 실행 | `PLAYWRIGHT_BROWSERS_PATH="$PWD/node_modules/.cache/ms-playwright" npm run e2e:admin -- community-insights.spec.ts` 종료 **1**. mock 서버 listen EPERM 127.0.0.1:3303. 테스트 본문 미실행. 로그 `/private/tmp/community-phase4-e2e.log` |
+| 샌드박스 밖 재시도 | 자동 승인 시스템이 `Rejected("approval request failed")`로 거절. 브라우저 검증·모바일 실화면·스크린샷 미완료 |
+
+다음 할 일: 로컬 서버·Chromium 실행이 허용된 환경에서 신규 E2E를 실행하고 모바일 화면을 확인합니다. 운영 SQL 적용과 실제 글 게시·배포는 별도 운영 작업입니다.
+
+Obsidian: 홈·작업 분류 기준·기존 logiloop 수동 노트를 읽고 추가 기록을 준비했으나, 작업 폴더 밖 저장 요청을 자동 승인 시스템이 `Rejected("approval request failed")`로 거절했습니다. 볼트에 저장하지 못했으며 이 문서에 작업 결과를 보존했습니다.
+
+RESULT: 부분성공 — 4차 구현 및 npm run check(41파일·281개 테스트)는 통과했습니다. 샌드박스 포트 차단과 승인 요청 실패로 브라우저 E2E·모바일 화면 검수·Obsidian 저장은 미완료입니다.

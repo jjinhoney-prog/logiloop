@@ -15,6 +15,7 @@ vi.mock('@/components/detail/detail', () => ({ default: () => createElement('h1'
 vi.mock('@/lib/listings', () => ({ getPublicListing: async () => ({ id: 'partner-1' }), getPublicListings: async () => [] }));
 vi.mock('@/lib/supabase', () => ({ isDbConfigured: () => true }));
 vi.mock('@/lib/community-store', () => ({
+ publicInsights: async () => [],
  publicPosts: async () => [{ id: 'question-1', title: '질문', content: '내용', tags:['냉동냉장'] }],
  publicAnswers: async () => [{ id: 'answer-1', post_id: 'question-1', listing_id: 'partner-1', content: '답변 내용' }],
 }));

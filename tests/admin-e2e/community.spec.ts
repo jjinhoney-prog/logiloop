@@ -104,7 +104,7 @@ test('operator question remains pending until moderated and identifies its autho
  await page.setExtraHTTPHeaders({ 'x-forwarded-for': info.project.name === 'mobile' ? '127.0.81.2' : '127.0.81.1' });
  await page.goto('/admin/login'); await page.getByLabel('비밀번호').fill('test-only-password'); await page.getByRole('button', { name: '로그인' }).click(); await expect(page).toHaveURL('/admin');
  await page.getByRole('link', { name: '물류 문답 관리' }).click(); await page.getByText('운영팀 질문 작성', { exact: true }).click();
- const form = page.locator('details');
+ const form = page.locator('details').filter({ hasText: '운영팀 질문 작성' });
  for (const [label, value] of [['제목', '운영팀 상담 질문'], ['내용', '계약 만료 전 무엇을 준비하나요?'], ['업종', '제조업'], ['물량 구간', '미정']]) await form.getByLabel(label, { exact: true }).fill(value);
  await form.getByRole('button', { name: '질문 접수' }).click(); await expect(page.locator('[data-testid^="post-"]')).toContainText('pending');
  const [row] = await (await request.get(`${mock}/rest/v1/community_posts`)).json(); expect(row.author).toBe('operator');

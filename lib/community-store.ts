@@ -1,4 +1,6 @@
 import 'server-only';
+import { normalizeInsight, type PublicInsight } from './community-insights';
+import { publishInsight } from './community-insight-publish';
 import { assertAdmin } from './auth';
 import { normalizeTags, normalizeWanted } from './community-phase2';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
@@ -59,6 +61,7 @@ export async function moderateCommunity(input: Record<string, unknown>) {
  if (input.type === 'answer' && input.state === 'published') {
   if (!(await publicPosts()).some(p => p.id === row.post_id) || (row.author !== 'operator' && !await getPublicListing(row.listing_id, 'partner'))) throw new Error('공개된 질문과 업체의 답변만 승인할 수 있습니다.');
  }
+ if (row.kind === 'insight' && input.state === 'published') normalizeInsight({...row,...input},row.author);
  const patch = { content: textField(input.content, 5000), ...(input.type === 'post' ? { title: textField(input.title, 120), tags: normalizeTags(input.tags), wanted_responder: normalizeWanted(input.wanted_responder) } : {}), state: input.state, revision: randomUUID(), published_at: input.state === 'published' ? (row.published_at ?? new Date().toISOString()) : row.published_at };
  const { data, error } = await db().from(table).update(patch).eq('id', input.id).eq('revision', input.revision).select('id');
  if (error || !data?.length) throw new Error('정보가 변경되었습니다. 새로고침 후 다시 확인해 주세요.');
@@ -76,4 +79,15 @@ export async function createOperatorAnswer(post_id: unknown, content: unknown) {
  if (!(await publicPosts()).some(p => p.id === post_id)) throw new Error('공개된 질문을 선택해 주세요.');
  const { error } = await db().from('community_answers').insert({ id: randomUUID(), post_id, content: textField(content, 5000), author: 'operator', inquiry_id: null, listing_id: null, state: 'published', revision: randomUUID(), published_at: new Date().toISOString() });
  if (error) throw new Error('답변을 저장하지 못했습니다.');
+}
+
+export async function publicInsights(): Promise<PublicInsight[]> {
+ if (!isDbConfigured()) return [];
+ const {data,error} = await db().from('community_posts').select('id,title,summary,content,insight_type,tags,sources,related_listing_id,created_at,published_at').eq('kind','insight').eq('author','operator').eq('state','published').order('published_at',{ascending:false});
+ if(error) throw new Error('인사이트를 불러오지 못했습니다.');
+ return (data ?? []).map(({id,title,summary,content,insight_type,tags,sources,related_listing_id,created_at,published_at}) => ({id,title,summary,content,insight_type,tags,sources,related_listing_id,created_at,published_at,kind:'insight',author:'operator'}));
+}
+export async function createInsight(input: Record<string,unknown>) {
+ await assertAdmin();
+ return publishInsight(db(),input,'operator');
 }
