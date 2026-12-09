@@ -17,7 +17,7 @@ export default async function Page(props: PageProps<'/community'>) {
  const filteredNews = news.filter(n => (!params.region || n.region === params.region) && (!params.temperature || n.temperature === params.temperature) && (!params.q || n.content.toLocaleLowerCase().includes(String(params.q).toLocaleLowerCase())));
  const filtered = filterCommunityPosts(posts, answers, params);
  const values = Object.fromEntries(['industry','region','temperature','tab','q','sort'].map(k=>[k,typeof params[k] === 'string' ? params[k] : '']));
- return <div className="page"><PageHeading eyebrow="" title="물류 문답" description="연락처를 공개하지 않고 물류 고민을 물어보세요."><Link className="button button-yellow" href="/community/ask">질문하기</Link></PageHeading>
+ return <div className="page community-page"><PageHeading eyebrow="" title="물류 문답" description="연락처를 공개하지 않고 물류 고민을 물어보세요."><Link className="button button-yellow" href="/community/ask">질문하기</Link></PageHeading>
  <CommunityNav active={params.tab === 'news' ? 'news' : 'questions'}/>
  <CommunityFilters values={values}/>
  <p role="status">결과 {params.tab === 'news' ? filteredNews.length : filtered.length}건 · <Link href={params.tab === 'news' ? '/community?tab=news' : '/community'}>초기화</Link></p>
