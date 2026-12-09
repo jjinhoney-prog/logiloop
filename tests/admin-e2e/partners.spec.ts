@@ -68,7 +68,9 @@ test('register → supplement two centers → admin review → rotate access, wi
   await page.getByRole('combobox', { name: '검토 상태', exact: true }).selectOption('등록 준비 완료');
   await page.getByRole('button', { name: '업체 정보 저장' }).click();
   await expect(page.getByRole('status').filter({ hasText: '업체 정보를 저장했습니다.' })).toBeVisible();
-  await expect(page.locator('.data-table .status-tag')).toContainText('등록 준비 완료');
+  const partnerRow = page.getByRole('row').filter({ hasText: '검증용 3PL 업체' });
+  await expect(partnerRow).toHaveCount(1);
+  await expect(partnerRow.locator('.status-tag')).toHaveText(['등록 준비 완료', '미공개']);
   await page.screenshot({ path: testInfo.outputPath('partner-admin.png'), fullPage: true });
   await page.getByText('업체에 전달할 보완 링크 재발급', { exact: true }).click();
   await page.getByRole('button', { name: '새 보완 링크 발급' }).click();

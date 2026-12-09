@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {randomUUID,createHash} from 'node:crypto';
 test('manual external status persists without native signatures or sending',async({page,request},info)=>{
- const db=process.env.BENCHMARK_DB_URL||'http://127.0.0.1:3507';await request.post(`${db}/reset`);
+ const db=process.env.BENCHMARK_DB_URL||'http://127.0.0.1:3303';await request.post(`${db}/reset`);
  const id=randomUUID(),now=new Date().toISOString();
  const document={title:'모두싸인 연결 테스트',kind:'물류대행',body:'테스트용 검토 문안',parties:[{company:'가상 화주',representative:'갑',email:'a@example.com'},{company:'가상 물류',representative:'을',email:'b@example.com'}]};
  await request.post(`${db}/rest/v1/agreements`,{data:{id,inquiry_id:null,document,document_hash:createHash('sha256').update(JSON.stringify(document)).digest('hex'),state:'draft',revision:randomUUID(),signatures:[null,null],access_hashes:[null,null],expires_at:null,verification_note:'',created_at:now,updated_at:now}});

@@ -79,6 +79,7 @@ AI와 대화하며 후보 API를 정리하고, 두 가지 기준으로 골랐습
 | `INQUIRY_TO_EMAIL` | 서버 전용 | 신청 메일을 받을 주소. 쉼표로 여러 개 |
 | `NEXT_PUBLIC_KAKAO_MAP_KEY` | 브라우저 | 카카오맵 JavaScript 키 (도메인 등록으로 보호) |
 | `KAKAO_REST_KEY` | 서버 전용 | 카카오 REST API 키 (카카오모빌리티 길찾기) |
+| `COMMUNITY_PUBLIC` | 서버 전용 | `1`일 때만 문답 메뉴·색인·사이트맵·업체 답변 표시. 기본 숨김(noindex), 직접 주소·접수·답변·관리는 유지. 변경 후 재배포 필요 |
 | `SUPABASE_URL` | 서버 전용 | Supabase Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | 서버 전용 · Sensitive | Supabase service_role 키. 브라우저·GitHub 노출 금지 |
 | `ADMIN_PASSWORD` | 서버 전용 · Sensitive | `/admin` 로그인 비밀번호 |

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Manrope, Montserrat, Noto_Sans_KR } from 'next/font/google';
 import { Providers } from '@/components/providers';
+import { isCommunityPublic } from '@/lib/community-public';
 import Shell from '@/components/shell/shell';
 import './globals.css';
 import { FunnelObserver } from '@/components/analytics/funnel-observer';
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body>
         <Providers>
           <FunnelObserver />
-          <Shell>{children}</Shell>
+          <Shell communityPublic={isCommunityPublic()}>{children}</Shell>
         </Providers>
       </body>
     </html>

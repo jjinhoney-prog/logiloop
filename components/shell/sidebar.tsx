@@ -5,9 +5,9 @@ import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Handshake, Settings2, ClipboardList, Warehouse } from 'lucide-react';
 import { useCompare } from '@/components/providers/compare-provider';
 import { LOGO_TONE, Logo } from './logo';
-import { isActive, navigation } from './nav';
+import { isActive, publicNavigation } from './nav';
 
-export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
+export function Sidebar({ open, onNavigate, communityPublic = false }: { communityPublic?: boolean; open: boolean; onNavigate: () => void }) {
   const path = usePathname();
   const { selected } = useCompare();
   return (
@@ -18,7 +18,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
       </Link>
       <div className="nav-label">YOUR NEXT LOGISTICS</div>
       <nav aria-label="주 메뉴">
-        {navigation.map(({ href, title, icon: Icon }) => {
+        {publicNavigation(communityPublic).map(({ href, title, icon: Icon }) => {
           const active = isActive(href, path);
           return (
             <Link key={href} href={href} onClick={onNavigate} className={active ? 'nav-link active' : 'nav-link'} aria-current={active ? 'page' : undefined}>

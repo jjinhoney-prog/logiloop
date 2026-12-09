@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+const community = vi.hoisted(() => ({ answers: vi.fn() }));
+vi.mock('@/lib/community-store', () => ({ publicAnswers: community.answers }));
 const send = vi.fn();
 vi.mock('resend', () => ({
   Resend: vi.fn(function Resend() {
@@ -287,4 +289,15 @@ test('empty quantities are unknown; forged units are rejected', () => {
   expect(normalizeInquiry({ ...valid, storageQuantity: '', outboundQuantity: '' }, []).value.data.volume).toBe('보관 규모: 미정 / 월 출고량: 미정');
   expect(normalizeInquiry({ ...valid, storageQuantity: '5', storageUnit: '<script>' }, []).errors.storageQuantity).toBeTruthy();
   expect(normalizeInquiry(valid, []).value.data.volume).toBe('100PLT');
+});
+
+test('verified community attribution survives an edited note in the stored request', async () => {
+ store.dbOn = true;
+ const listings = await import('@/lib/listings');
+ const catalog = vi.spyOn(listings, 'getPublicSummaries').mockResolvedValue([{ id: 'community-partner', name: '물류 업체', region: '경남', temperature: '냉장', type: 'partner' }]);
+ community.answers.mockResolvedValue([{ id: 'answer-id', post_id: 'post-id', listing_id: 'community-partner', company: '물류 업체' }]);
+ const response = await POST(request({ ...valid, targets: ['community-partner'], note: '사용자가 고친 메모', communityOrigin: { post: 'post-id', answer: 'answer-id' } }));
+ expect(response.status).toBe(200);
+ expect(store.saveInquiry.mock.calls[0][0].data.note).toBe('사용자가 고친 메모\n물류 문답 답변에서 옴: 물류 업체·질문 post-id');
+ catalog.mockRestore();
 });

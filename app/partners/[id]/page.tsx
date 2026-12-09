@@ -1,3 +1,6 @@
+import { isCommunityPublic } from '@/lib/community-public';
+import Link from 'next/link';
+import { publicAnswers } from '@/lib/community-store';
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -21,5 +24,7 @@ export default async function Page(props: PageProps<'/partners/[id]'>) {
   const { id } = await props.params;
   const item = await find(id);
   if (!item) notFound();
-  return <Detail item={item} />;
+  if (!isCommunityPublic()) return <Detail item={item} />;
+  const answers = (await publicAnswers()).filter(a => a.listing_id === id);
+  return <><Detail item={item} /><section className="page"><h2>답변 {answers.length}건</h2>{answers.map(a => <article className="community-card" key={a.id}><p className="community-content">{a.content}</p><Link href={`/community/${a.post_id}`}>질문과 답변 보기</Link></article>)}</section></>;
 }

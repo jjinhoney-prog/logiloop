@@ -30,9 +30,14 @@ test.describe('catalog filters', () => {
     await page.goto('/partners');
     const search = page.getByLabel('지역, 시설 또는 서비스 검색');
     await search.fill('b2b');
-    await expect(page.locator('.catalog-card')).toHaveCount(1);
+    await expect(page.getByRole('article')).toHaveCount(1);
+    await expect(page.getByRole('article')).toHaveAccessibleName('부산권 수출입 3PL 파트너');
+    await search.fill('B2B');
+    await expect(page.getByRole('article')).toHaveCount(1);
+    await expect(page.getByRole('article')).toHaveAccessibleName('부산권 수출입 3PL 파트너');
     await page.getByRole('button', { name: '검색어 지우기' }).click();
-    await expect(page.locator('.catalog-card')).toHaveCount(3);
+    await expect(page.getByRole('article')).toHaveCount(3);
+    await expect(search).toHaveValue('');
     await expect(page.locator('.select-field', { hasText: '면적' })).toHaveCount(0);
 
     await page.goto('/warehouses');
@@ -117,7 +122,8 @@ test.describe('location · access', () => {
     await expect(first).toContainText('31.4km');
     await expect(first).toContainText('약 38분');
     await expect(section.locator('.distance-table tbody tr').nth(1)).toContainText('확인 불가');
-    await expect(page.locator('.detail-banner-partner')).toBeVisible();
+    await expect(page.locator('.partner-detail .partner-identity')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('김해권 제조 물류 파트너');
   });
 });
 
@@ -130,7 +136,7 @@ test.describe('routing', () => {
     });
   }
 
-  test('security headers and noindex are preserved', async ({ page }) => {
+  test('security headers and public indexing policy are preserved', async ({ page }) => {
     const response = await page.goto('/');
     const headers = response!.headers();
     expect(headers['x-content-type-options']).toBe('nosniff');
@@ -138,8 +144,8 @@ test.describe('routing', () => {
     expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
     expect(headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
     expect(headers['x-powered-by']).toBeUndefined();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
-    await expect(page).toHaveTitle('로지루프 | 화주를 위한 창고·물류사 찾기');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+    await expect(page).toHaveTitle('로지루프 | 창고 임대·물류사 찾기');
   });
 
   test('pages do not request Google Fonts at runtime', async ({ page }) => {

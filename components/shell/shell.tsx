@@ -9,7 +9,7 @@ import { Footer } from './footer';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
-export default function Shell({ children }: { children: ReactNode }) {
+export default function Shell({ children, communityPublic = false }: { children: ReactNode; communityPublic?: boolean }) {
   const pathname = usePathname();
   const showConsultation = !['/consultation', '/partnership', '/admin', '/compare', '/quote', '/agreements', '/requests/approve'].some((path) => pathname === path || pathname.startsWith(`${path}/`));
   // 상담·제휴 폼과 관리자 화면, 비교함 자체에서는 비교 바를 띄우지 않는다
@@ -25,7 +25,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         {open ? <X /> : <Menu />}
       </button>
       {open && <button aria-label="메뉴 닫기" className="nav-backdrop" onClick={close} />}
-      <Sidebar open={open} onNavigate={close} />
+      <Sidebar communityPublic={communityPublic} open={open} onNavigate={close} />
       <div className="main-wrap">
         <Topbar />
         <main id="main" tabIndex={-1}>

@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-test('rent review starts from home and passes current lease conditions for review', async ({ page }, testInfo) => {
+test('rent review starts from its current consultation route and passes current lease conditions for review', async ({ page }, testInfo) => {
   let posted: Record<string, unknown> | undefined;
   await page.route('**/api/inquiry', (route) => {
     posted = route.request().postDataJSON();
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto('/');
-  await page.getByRole('link', { name: '지금 내는 창고 임차료 검토' }).click();
+  await page.goto('/consultation?situation=rent-review');
   await expect(page.getByRole('radio', { name: /지금 내는 창고 임차료를 줄이고 싶어요/ })).toBeChecked();
   await page.getByRole('button', { name: '기본 조건 입력' }).click();
   await page.getByLabel('현재 월 임차료 (만원/월)', { exact: true }).fill('1,000');

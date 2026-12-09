@@ -28,7 +28,7 @@ export default function PartnerRow({ item }: { item: Listing }) {
       <div className={styles.regions}><span>운영 지역</span><ul>{(item.operatingRegions?.length ? item.operatingRegions.map(operatingRegionLabel) : [`${item.region} · ${item.district}`]).map(region=><li key={region}>{region}</li>)}</ul></div>
       {item.suitability && <p className={styles.highlight}><strong>운영 특징</strong>{item.suitability}</p>}
       {!!item.publicPartner?.categories.length && <p>{item.publicPartner.categories.join(' · ')}</p>}
-      <div className={styles.services} aria-label="제공 서비스">{services.map(service => <span key={service}>{service}</span>)}</div>
+      <div className={styles.services} role="group" aria-label="제공 서비스">{services.map(service => <span key={service}>{service}</span>)}</div>
       {!!item.publicPartner?.centers.length && <p className={styles.location}>{item.publicPartner.centers.map(c=>`${c.province} ${c.district} · 총 ${c.total||'확인 필요'} / 여유 ${c.spare||'확인 필요'} · ${c.checkedAt||'기준일 확인 필요'}`).join(' / ')}</p>}
       <dl className={styles.conditions}><div><dt>온도</dt><dd><TempChip value={item.temperature}/></dd></div><div><dt>수용</dt><dd>{item.available}</dd></div><div><dt>규모</dt><dd>{item.capacity}</dd></div></dl><p className={styles.disclaimer}>업체 등록 정보 · 지역별 서비스·온도·여유 물량은 견적 시 확인</p>
     </div>
