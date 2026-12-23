@@ -5,6 +5,7 @@ import { isCommunityPublic } from '@/lib/community-public';
 import Shell from '@/components/shell/shell';
 import './globals.css';
 import { FunnelObserver } from '@/components/analytics/funnel-observer';
+import { VisitAnalytics } from '@/components/analytics/visit-analytics';
 
 // 빌드 시 내려받아 자체 호스팅한다. 방문자 브라우저는 Google Fonts에 요청하지 않는다.
 // adjustFontFallback 끔: 자동 생성되는 'Manrope Fallback'(Arial)이 ↔·→ 같은 기호를 가로채
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           <FunnelObserver />
           <Shell communityPublic={isCommunityPublic()}>{children}</Shell>
         </Providers>
+        <VisitAnalytics />
       </body>
     </html>
   );
